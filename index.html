@@ -160,6 +160,7 @@ const P={
  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h4"/>',
  chat:'<path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z"/>',print:'<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/>',
  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+ camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
  pen:'<path d="M3 21c3 0 4-3 6-3s2 2 4 2 3-2 5-2M15 4l5 5-9 9H6v-5z"/>'
 };
 const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -273,7 +274,7 @@ function render(){
   document.querySelectorAll('form[data-setf]').forEach(f=>f.oninput=e=>{const el=e.target;if(!el.name)return;
     db.settings[el.name]=el.name==='com'?num(el.value):el.name==='recNext'?Math.max(1,parseInt(el.value)||1):el.value.trim();save()});
   if(v==='estado')drawPreview();
-  if(v==='ajustes')bindPad();
+  if(v==='ajustes'){const dbx=document.getElementById('drawbox');if(dbx&&dbx.style.display!=='none')bindPad()}
   if(entering&&!reduce())animateCounts();
 }
 function topbar(title,sub,withMonth,extra=''){
@@ -395,9 +396,23 @@ R.ajustes=()=>{
     <div class="card"><div class="card-h"><h2>${ic('pen',18)} Firma digital del arrendador</h2></div>
      <div id="sigview" style="${st.firma?'':'display:none'}"><div style="background:#fff;border:1px solid var(--line);border-radius:12px;height:120px;display:grid;place-items:center;margin-bottom:10px"><img id="sigimg" src="${st.firma?st.firma:''}" alt="Firma guardada" style="max-height:100px;max-width:90%"></div>
       <div class="two"><button type="button" class="btn" data-act="sig-redo">Cambiar firma</button><button type="button" class="btn btn-danger" data-act="sig-del">${ic('trash',18)}Quitar</button></div></div>
-     <div id="sigedit" style="${st.firma?'display:none':''}"><p class="small muted" style="margin-bottom:10px">Dibuja la firma con el dedo o sube una foto de la firma en papel blanco.</p>
-      <canvas id="pad" style="width:100%;height:150px;background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block;cursor:crosshair" aria-label="Área para dibujar la firma"></canvas>
-      <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><button type="button" class="btn btn-sm" data-act="sig-clear">Borrar</button><label class="btn btn-sm" for="sigup" style="cursor:pointer">${ic('up2',16)}Subir foto<input type="file" id="sigup" accept="image/*" hidden></label><button type="button" class="btn btn-pri btn-sm" style="margin-left:auto" data-act="sig-save">Guardar firma</button></div></div>
+     <div id="sigedit" style="${st.firma?'display:none':''}">
+      <div class="tip" style="margin-bottom:12px"><i>${ic('info',18)}</i><span>Firma con bolígrafo oscuro sobre papel blanco. Toma la foto con buena luz, sin sombra encima y con la firma llenando casi toda la pantalla.</span></div>
+      <div class="two"><label class="btn btn-pri" for="sigcam" style="cursor:pointer">${ic('camera',18)}Escanear firma<input type="file" id="sigcam" accept="image/*" capture="environment" hidden></label><label class="btn" for="sigup" style="cursor:pointer">${ic('up2',18)}Subir foto<input type="file" id="sigup" accept="image/*" hidden></label></div>
+      <div id="scanbox" style="display:none;margin-top:14px">
+       <p class="xs muted" style="margin-bottom:6px">Así se verá en el recibo:</p>
+       <canvas id="scanprev" style="width:100%;height:170px;background:#fff;border:1px solid var(--line);border-radius:12px;display:block"></canvas>
+       <p class="xs muted" id="scaninfo" style="margin:6px 0 10px;min-height:16px"></p>
+       <div class="fld" style="margin-bottom:10px"><label for="sens" class="row between"><span>Sensibilidad del trazo</span><span id="sensv">5</span></label><input id="sens" type="range" min="1" max="10" step="1" value="5" style="height:auto;padding:0;border:0;background:none;accent-color:var(--tq)"></div>
+       <div class="two" style="margin-bottom:12px"><div class="fld" style="margin:0"><label for="inkc">Color de la tinta</label><select id="inkc"><option value="foto">Como en la foto</option><option value="azul">Azul</option><option value="negro">Negro</option></select></div>
+        <label class="row small" style="gap:8px;align-self:end;min-height:46px;cursor:pointer"><input type="checkbox" id="noline" checked style="width:20px;height:20px;accent-color:var(--tq)">Quitar la línea impresa</label></div>
+       <div class="two"><label class="btn" for="sigcam" style="cursor:pointer">Repetir foto</label><button type="button" class="btn btn-pri" data-act="scan-save">${ic('check',18)}Usar esta firma</button></div>
+      </div>
+      <p class="xs muted" style="margin-top:12px">¿Prefieres hacerla en la pantalla? <button type="button" class="link" data-act="sig-draw" style="padding:0">Dibujar con el dedo</button></p>
+      <div id="drawbox" style="display:none;margin-top:8px">
+       <canvas id="pad" style="width:100%;height:150px;background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block;cursor:crosshair" aria-label="Área para dibujar la firma"></canvas>
+       <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><button type="button" class="btn btn-sm" data-act="sig-clear">Borrar</button><button type="button" class="btn btn-pri btn-sm" style="margin-left:auto" data-act="sig-save">Guardar firma</button></div></div>
+     </div>
     </div>
     <div class="card"><div class="card-h"><h2>${ic('dl',18)} Respaldo</h2></div>
      <p class="small muted" style="line-height:1.55;margin-bottom:14px">${store&&store.kind==='account'?'Aquí tus datos se guardan en tu cuenta de Claude. Descarga un respaldo para pasarlos a la app instalada en tu teléfono.':'Tus datos viven solo en este teléfono o navegador. Descarga un respaldo al cerrar cada mes; con él recuperas todo en otro dispositivo.'}</p>
@@ -570,10 +585,75 @@ function trimSig(src){
   if(x1<0)return'';g.putImageData(d,0,0);const m=6,cw=Math.min(w,x1-x0+m*2),ch=Math.min(h,y1-y0+m*2),o=document.createElement('canvas');
   const k=Math.min(1,600/cw,220/ch);o.width=Math.round(cw*k);o.height=Math.round(ch*k);o.getContext('2d').drawImage(src,Math.max(0,x0-m),Math.max(0,y0-m),cw,ch,0,0,o.width,o.height);return o.toDataURL('image/png');
 }
+
+/* ---------- Escáner de firma ---------- */
+// Separa la tinta del papel con umbral local (corrige sombras y luz dispareja),
+// borra la línea impresa, elimina manchas y recorta solo la firma.
+let scan=null,scanT=0;
+function processSig(im,sens,noline,inkMode){
+  const M=1300,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);const px=g.getImageData(0,0,w,h).data;
+  const N=w*h,L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];
+  const W1=w+1,I=new Float64Array(W1*(h+1));
+  for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=L[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+row}}
+  const r=Math.max(10,Math.round(Math.max(w,h)/22)),S=new Float32Array(N);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1);
+    const bg=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((y1-y0)*(x1-x0));S[y*w+x]=(bg-L[y*w+x])/Math.max(bg,40)}}
+  const t=.30-sens*.022,mask=new Uint8Array(N);for(let i=0;i<N;i++)if(S[i]>t)mask[i]=1;
+  // líneas horizontales largas y delgadas (la raya impresa del papel)
+  const isLine=new Uint8Array(h),bands=[];
+  for(let y=0;y<h;y++){let run=0,best=0;for(let x=0;x<w;x++){if(mask[y*w+x]){run++;if(run>best)best=run}else run=0}if(best>w*.28)isLine[y]=1}
+  for(let y=0;y<h;y++){if(!isLine[y])continue;let y1=y;while(y1+1<h&&isLine[y1+1])y1++;
+    if(y1-y<=Math.max(6,h*.02)){bands.push([y,y1]);if(noline){const up=Math.max(0,y-3),dn=Math.min(h-1,y1+3);
+      for(let x=0;x<w;x++)if(!mask[up*w+x]&&!mask[dn*w+x])for(let yy=y;yy<=y1;yy++)mask[yy*w+x]=0}}y=y1}
+  // componentes conectados: quita manchas, bordes de la hoja y texto lejano
+  const lab=new Int32Array(N),comps=[],st=new Int32Array(N);let nl=0;
+  for(let i=0;i<N;i++){if(!mask[i]||lab[i])continue;nl++;let sp=0,area=0,x0=w,y0=h,x1=0,y1=0,border=false;st[sp++]=i;lab[i]=nl;
+    while(sp){const p=st[--sp],x=p%w,y=(p-x)/w;area++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(x===0||y===0||x===w-1||y===h-1)border=true;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const q=ny*w+nx;if(mask[q]&&!lab[q]){lab[q]=nl;st[sp++]=q}}}
+    comps[nl]={area,x0,y0,x1,y1,border}}
+  const minA=Math.max(8,N*.00003);let big=null;
+  for(let j=1;j<=nl;j++){const o=comps[j];o.keep=o.area>=minA&&!(o.border&&(o.x1-o.x0>w*.5||o.y1-o.y0>h*.5||o.area<N*.002));if(o.keep&&(!big||o.area>big.area))big=o}
+  if(!big)return null;
+  // lo impreso debajo de la línea de firma (p. ej. "Firma del arrendador") no es parte de la firma
+  const midY=(big.y0+big.y1)/2,band=bands.filter(b=>b[0]>=midY).sort((a,b)=>a[0]-b[0])[0];
+  if(band)for(let j=1;j<=nl;j++){const o=comps[j];if(o.keep&&o.y0>band[1]+1)o.keep=false}
+  const bw=big.x1-big.x0,bh=big.y1-big.y0,R={x0:big.x0-bw*.6-20,x1:big.x1+bw*.6+20,y0:big.y0-bh*1.1-20,y1:big.y1+bh*1.1+20};
+  let X0=w,Y0=h,X1=0,Y1=0,cnt=0,sr=0,sg=0,sb=0,sn=0;
+  for(let j=1;j<=nl;j++){const o=comps[j];if(!o.keep)continue;const cx=(o.x0+o.x1)/2,cy=(o.y0+o.y1)/2;
+    o.keep=(cx>=R.x0&&cx<=R.x1&&cy>=R.y0&&cy<=R.y1)||o.area>=big.area*.15;if(o.keep){cnt++;X0=Math.min(X0,o.x0);Y0=Math.min(Y0,o.y0);X1=Math.max(X1,o.x1);Y1=Math.max(Y1,o.y1)}}
+  const m=Math.round(Math.max(6,(X1-X0)*.03));X0=Math.max(0,X0-m);Y0=Math.max(0,Y0-m);X1=Math.min(w-1,X1+m);Y1=Math.min(h-1,Y1+m);
+  for(let i=0;i<N;i++)if(lab[i]&&comps[lab[i]].keep&&S[i]>t*1.6){sr+=px[i*4];sg+=px[i*4+1];sb+=px[i*4+2];sn++}
+  let col=inkMode==='negro'?[17,17,17]:inkMode==='azul'?[24,52,138]:sn?[sr/sn*.8,sg/sn*.8,sb/sn*.8]:[11,31,51];
+  const cw=X1-X0+1,ch=Y1-Y0+1,o=document.createElement('canvas');o.width=cw;o.height=ch;const og=o.getContext('2d'),od=og.createImageData(cw,ch),d=od.data;
+  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=(y+Y0)*w+x+X0,q=(y*cw+x)*4;let a=0;
+    if(lab[i]&&comps[lab[i]].keep)a=Math.min(1,Math.max(.45,(S[i]-t*.5)/(t*1.1)));
+    else if(S[i]>t*.6){ // borde suave junto a la tinta conservada
+      for(let dy=-1;dy<=1&&!a;dy++)for(let dx=-1;dx<=1;dx++){const ny=y+Y0+dy,nx=x+X0+dx;if(nx<0||ny<0||nx>=w||ny>=h)continue;const l=lab[ny*w+nx];if(l&&comps[l].keep){a=Math.min(.45,(S[i]-t*.5)/(t*1.1));break}}}
+    if(a>0){d[q]=col[0];d[q+1]=col[1];d[q+2]=col[2];d[q+3]=Math.round(a*255)}}
+  og.putImageData(od,0,0);
+  const k2=Math.min(1,700/cw,240/ch),f=document.createElement('canvas');f.width=Math.max(1,Math.round(cw*k2));f.height=Math.max(1,Math.round(ch*k2));
+  const fg=f.getContext('2d');fg.imageSmoothingQuality='high';fg.drawImage(o,0,0,f.width,f.height);
+  return{canvas:f,parts:cnt};
+}
+function scanStart(file){
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{scan={im,out:null};URL.revokeObjectURL(u);const b=document.getElementById('scanbox');if(b)b.style.display='';const db_=document.getElementById('drawbox');if(db_)db_.style.display='none';scanRun()};
+  im.onerror=()=>{URL.revokeObjectURL(u);toast('No se pudo abrir la foto')};im.src=u;
+}
+function scanRun(){
+  if(!scan)return;const sens=+document.getElementById('sens').value,noline=document.getElementById('noline').checked,ink=document.getElementById('inkc').value;
+  document.getElementById('sensv').textContent=sens;const info=document.getElementById('scaninfo');
+  const res=processSig(scan.im,sens,noline,ink);scan.out=res&&res.canvas;
+  const c=document.getElementById('scanprev'),b=c.getBoundingClientRect(),k=window.devicePixelRatio||1;c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+  const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,b.width,b.height);
+  const lineY=b.height-34,lw=Math.min(b.width*.8,340),lx=(b.width-lw)/2;
+  if(scan.out){const s2=Math.min((lw-10)/scan.out.width,(lineY-14)/scan.out.height),w2=scan.out.width*s2,h2=scan.out.height*s2;g.drawImage(scan.out,(b.width-w2)/2,lineY-h2,w2,h2)}
+  g.fillStyle='#14181F';g.fillRect(lx,lineY+2,lw,1.5);g.fillStyle='#5B6472';g.font='500 12px Inter, sans-serif';g.textAlign='center';g.fillText(db.settings.arr||'Arrendador',b.width/2,lineY+20);
+  info.textContent=scan.out?(res.parts>25?'Se ven muchos puntos sueltos: baja la sensibilidad o repite la foto con mejor luz.':'Si faltan partes del trazo, sube la sensibilidad; si aparecen manchas, bájala.'):'No se encontró la firma. Sube la sensibilidad o repite la foto más de cerca.';
+}
 function sigSave(){const c=document.getElementById('pad');if(!c||!padDirty){toast('Primero dibuja o sube la firma');return}
   const url=trimSig(c);if(!url){toast('No se distingue la firma. Inténtalo de nuevo.');return}db.settings.firma=url;loadSig();save();render();toast('Firma guardada')}
-function sigUpload(f){const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.getElementById('pad');if(!c)return;const g=c.getContext('2d'),b=c.getBoundingClientRect();
-  g.clearRect(0,0,b.width,b.height);const k=Math.min(b.width/im.width,b.height/im.height)*.92,w=im.width*k,h=im.height*k;g.drawImage(im,(b.width-w)/2,(b.height-h)/2,w,h);padDirty=true;URL.revokeObjectURL(u);toast('Revisa la foto y toca “Guardar firma”')};im.src=u}
 
 /* ---------- Hojas (formularios) ---------- */
 function close(){document.getElementById('sheet-root').innerHTML=''}
@@ -680,7 +760,9 @@ const A={
  'st-share':()=>stShare(),'st-png':()=>stPng(),'st-pdf':()=>stPdf(),
  recibo:d=>{close();receiptSheet(d.id)},'rc-share':()=>rcShare(),'rc-png':()=>rcPng(),'rc-pdf':()=>rcPdf(),
  'sig-clear':()=>bindPad(),'sig-save':()=>sigSave(),
- 'sig-redo':()=>{document.getElementById('sigview').style.display='none';document.getElementById('sigedit').style.display='';bindPad()},
+ 'sig-draw':()=>{document.getElementById('drawbox').style.display='';document.getElementById('scanbox').style.display='none';scan=null;bindPad()},
+ 'scan-save':()=>{if(!scan||!scan.out){toast('Primero escanea la firma');return}db.settings.firma=scan.out.toDataURL('image/png');scan=null;loadSig();save();render();toast('Firma guardada')},
+ 'sig-redo':()=>{document.getElementById('sigview').style.display='none';document.getElementById('sigedit').style.display=''},
  'sig-del':()=>{db.settings.firma='';loadSig();save();render();toast('Firma quitada')},
  copy:async()=>{try{await navigator.clipboard.writeText(textoEstado(stats(ui.month)).replace(/\*/g,''));toast('Resumen copiado')}catch(e){toast('No se pudo copiar')}},
  sample:()=>{if(db.rooms.length||db.movs.length)confirmSheet('¿Reemplazar con datos de ejemplo?','Se borrarán los cuartos y movimientos actuales.','Reemplazar','sample-yes');else sample()},
@@ -690,7 +772,9 @@ const A={
  'wipe-yes':()=>{db=blank();loadSig();commit('Datos borrados')}
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t.dataset,t)}});
-document.addEventListener('change',e=>{if(e.target.id==='restore'&&e.target.files[0]){restore(e.target.files[0]);e.target.value=''}if(e.target.id==='sigup'&&e.target.files[0]){sigUpload(e.target.files[0]);e.target.value=''}});
+document.addEventListener('change',e=>{if(e.target.id==='restore'&&e.target.files[0]){restore(e.target.files[0]);e.target.value=''}if((e.target.id==='sigup'||e.target.id==='sigcam')&&e.target.files[0]){scanStart(e.target.files[0]);e.target.value=''}});
+document.addEventListener('input',e=>{if(['sens','noline','inkc'].includes(e.target.id)){clearTimeout(scanT);scanT=setTimeout(scanRun,60)}});
+document.addEventListener('change',e=>{if(['noline','inkc'].includes(e.target.id))scanRun()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 window.addEventListener('hashchange',render);
 
