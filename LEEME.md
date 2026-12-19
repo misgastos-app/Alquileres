@@ -21,4 +21,4 @@ Abre el enlace en **Safari**, toca **Compartir → Agregar a pantalla de inicio*
 - Al cerrar cada mes, toca **Descargar respaldo** (sección Respaldo). Con **Restaurar respaldo** recuperas todo en otro dispositivo o si borras el navegador.
 
 ## Si después cambias la app
-Sube el `index.html` nuevo y, en `sw.js`, cambia `alquileres-v1` por `alquileres-v2` (y así sucesivamente) para que los teléfonos reciban la actualización.
+Sube los archivos nuevos reemplazando los anteriores. En `sw.js` sube el número de versión (`alquileres-v2` → `alquileres-v3`, y así sucesivamente) para que los teléfonos reciban la actualización.
