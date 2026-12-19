@@ -548,24 +548,45 @@ let rcp=null;
 async function receiptSheet(id){
   const x=db.movs.find(m=>m.id===id);if(!x)return;if(!x.rec){assignRec(x);save()}
   try{await document.fonts.ready}catch(e){}if(sigImg&&!sigImg.complete)await new Promise(r=>{sigImg.onload=sigImg.onerror=r});
-  const c=receiptCanvas(x),i=recInfo(x),name=`recibo-${recNo(x.rec)}-${i.r.nom.replace(/\s+/g,'-').toLowerCase()}`;rcp={c,name,file:null,x,i};
+  const c=receiptCanvas(x),i=recInfo(x),first=i.inq.split(' ')[0];
+  const name=`Recibo ${recNo(x.rec)} - ${i.inq}`.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim();
   const tel=i.tel.length===8?'503'+i.tel:i.tel;
-  const msg=`Hola ${i.inq.split(' ')[0]}, le comparto el recibo N.º ${recNo(x.rec)} por ${fmt(x.monto)} en concepto de ${i.conc}. ¡Gracias!`;
+  const msg=`Hola ${first}, le comparto el recibo N.º ${recNo(x.rec)} por ${fmt(x.monto)} en concepto de ${i.conc}. ¡Gracias!`;
+  rcp={c,name,png:null,pdf:null,x,i,tel,msg};
   sheet(`Recibo N.º ${recNo(x.rec)}`,`<img src="${c.toDataURL('image/png')}" alt="Recibo ${recNo(x.rec)} de ${esc(i.inq)}" class="stimg" style="margin-bottom:14px">
    <div class="grid" style="gap:10px">
-    <button type="button" class="btn btn-wa" id="rcshare" data-act="rc-share" hidden>${ic('send',18)}Enviar recibo a ${esc(i.inq.split(' ')[0])} (WhatsApp)</button>
-    <a class="btn" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ic('chat',18)}${tel?'Mensaje a '+esc(i.inq.split(' ')[0])+' por WhatsApp':'Mensaje por WhatsApp'}</a>
-    <div class="two"><button type="button" class="btn" data-act="rc-pdf">${ic('dl',18)}PDF</button><button type="button" class="btn" data-act="rc-png">${ic('dl',18)}Imagen</button></div>
+    <button type="button" class="btn btn-wa" id="rcshare" data-act="rc-share">${ic('send',18)}<span id="rcsl">Preparando PDF…</span></button>
+    <div class="two"><button type="button" class="btn" data-act="rc-pdf">${ic('dl',18)}Descargar PDF</button><button type="button" class="btn" data-act="rc-png">${ic('dl',18)}Descargar imagen</button></div>
+    <a class="btn btn-sm" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="justify-self:center;border:0;background:none;color:var(--muted)">${ic('chat',16)}Solo enviar mensaje de texto</a>
    </div>
-   <p class="xs muted" style="margin-top:12px;line-height:1.5">${tel?'':'Este cuarto no tiene el WhatsApp del inquilino. Agrégalo en Cuartos → Editar. '}Para mandar la imagen: “Enviar recibo” abre el menú de compartir; elige WhatsApp y el contacto.${db.settings.firma?'':' Aún no hay firma del arrendador: agrégala en Ajustes.'}</p>`,()=>{});
-  c.toBlob(b=>{if(!b||!rcp||rcp.c!==c)return;rcp.file=new File([b],name+'.png',{type:'image/png'});const sh=document.getElementById('rcshare');try{if(sh&&navigator.canShare&&navigator.canShare({files:[rcp.file]}))sh.hidden=false}catch(e){}},'image/png');
+   <p class="xs muted" id="rchint" style="margin-top:8px;line-height:1.5">${tel?'':'Este cuarto no tiene el WhatsApp del inquilino. Agrégalo en Cuartos → Editar. '}${db.settings.firma?'':'Aún no hay firma del arrendador: agrégala en Ajustes.'}</p>`,()=>{});
+  // Prepara la imagen y el PDF de una vez, para que el botón comparta al instante
+  c.toBlob(b=>{if(b&&rcp&&rcp.c===c)rcp.png=new File([b],name+'.png',{type:'image/png'})},'image/png');
+  const lbl=document.getElementById('rcsl'),hint=document.getElementById('rchint'),files=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
+  try{const blob=await makePdf(c);if(!rcp||rcp.c!==c)return;rcp.pdf=new File([blob],name+'.pdf',{type:'application/pdf'})}catch(e){}
+  if(!rcp||rcp.c!==c||!lbl)return;
+  rcp.mode=rcp.pdf&&files(rcp.pdf)?'share-pdf':!rcp.pdf&&rcp.png&&files(rcp.png)?'share-png':'chat';
+  lbl.textContent=rcp.mode==='share-png'?`Enviar recibo a ${first} (imagen)`:`Enviar PDF a ${first} por WhatsApp`;
+  const tip=rcp.mode==='share-pdf'?`Toca el botón verde, elige WhatsApp y luego a ${first}. Después de la primera vez, ${first} aparecerá en la fila de sugerencias.`
+    :rcp.mode==='share-png'?'Sin internet no se pudo crear el PDF; se enviará como imagen.'
+    :`Se descargará el PDF y se abrirá el chat de ${first}; adjúntalo con el clip 📎.`;
+  hint.textContent=tip+(hint.textContent?' '+hint.textContent:'');
 }
-async function rcShare(){if(!rcp||!rcp.file)return;try{await navigator.share({files:[rcp.file],title:`Recibo ${recNo(rcp.x.rec)}`})}catch(e){}}
-function rcPng(){if(rcp)rcp.c.toBlob(b=>download(rcp.name+'.png',b),'image/png')}
-async function rcPdf(){if(!rcp)return;toast('Generando PDF…');
-  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const{jsPDF}=window.jspdf,c=rcp.c;
-    const pdf=new jsPDF({unit:'px',format:[c.width,c.height],hotfixes:['px_scaling']});pdf.addImage(c.toDataURL('image/jpeg',.94),'JPEG',0,0,c.width,c.height);download(rcp.name+'.pdf',pdf.output('blob'))
-  }catch(e){toast('Para el PDF necesitas internet. Usa “Imagen” sin conexión.')}}
+async function makePdf(c){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const{jsPDF}=window.jspdf;
+  const pdf=new jsPDF({unit:'px',format:[c.width,c.height],hotfixes:['px_scaling']});pdf.setProperties({title:'Recibo de arrendamiento',author:db.settings.arr||''});
+  pdf.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,c.width,c.height);return pdf.output('blob');
+}
+function rcShare(){
+  if(!rcp)return;if(!rcp.mode){toast('Un momento, preparando el PDF…');return}
+  if(rcp.mode==='share-pdf'||rcp.mode==='share-png'){navigator.share({files:[rcp.mode==='share-pdf'?rcp.pdf:rcp.png]}).catch(()=>{});return}
+  // Computadora u otro navegador: descarga el PDF y abre el chat del inquilino
+  if(rcp.pdf)download(rcp.pdf.name,rcp.pdf);else rcPng();
+  const a=document.createElement('a');a.href=`https://wa.me/${rcp.tel}?text=${encodeURIComponent(rcp.msg)}`;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+}
+function rcPng(){if(!rcp)return;if(rcp.png)download(rcp.png.name,rcp.png);else rcp.c.toBlob(b=>download(rcp.name+'.png',b),'image/png')}
+async function rcPdf(){if(!rcp)return;if(rcp.pdf){download(rcp.pdf.name,rcp.pdf);return}toast('Generando PDF…');
+  try{const b=await makePdf(rcp.c);download(rcp.name+'.pdf',b)}catch(e){toast('Para el PDF necesitas internet. Usa “Descargar imagen” sin conexión.')}}
 /* ---------- Firma digital ---------- */
 let padDirty=false;
 function bindPad(){
