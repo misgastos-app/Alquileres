@@ -283,7 +283,7 @@ function topbar(title,sub,withMonth,extra=''){
 function movItem(x){
   const isIn=x.t==='in',col=catColor(x.cat);
   return`<button class="item" data-act="edit-mov" data-id="${esc(x.id)}"><span class="chip" style="background:${col}1f;color:${col}">${ic(isIn?'down':'up',18)}</span>
-  <span class="grow"><p class="b ellip" style="font-size:14px">${esc(x.cat)} · ${esc(roomName(x.room))}</p><p class="xs muted ellip">${x.rec?'Recibo N.º '+recNo(x.rec)+' · ':''}${esc(x.nota||(isIn?'Ingreso':'Egreso'))}</p></span>
+  <span class="grow"><p class="b ellip" style="font-size:14px">${esc(x.cat)} · ${esc(roomName(x.room))}</p><p class="xs muted ellip">${x.comp?'📎 ':''}${x.rec?'Recibo N.º '+recNo(x.rec)+' · ':''}${esc(x.nota||(isIn?'Ingreso':'Egreso'))}</p></span>
   <span class="b nw ${isIn?'pos':''}" style="font-size:14px">${isIn?'+':'−'}${fmt(x.monto)}</span></button>`;
 }
 function roomRow(c){
@@ -557,6 +557,7 @@ async function receiptSheet(id){
    <div class="grid" style="gap:10px">
     <button type="button" class="btn btn-wa" id="rcshare" data-act="rc-share">${ic('send',18)}<span id="rcsl">Preparando PDF…</span></button>
     <div class="two"><button type="button" class="btn" data-act="rc-pdf">${ic('dl',18)}Descargar PDF</button><button type="button" class="btn" data-act="rc-png">${ic('dl',18)}Descargar imagen</button></div>
+    ${x.comp?`<button type="button" class="btn" data-act="view-comp" data-id="${esc(x.id)}">${ic('file',18)}Ver comprobante de pago</button>`:''}
     <a class="btn btn-sm" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="justify-self:center;border:0;background:none;color:var(--muted)">${ic('chat',16)}Solo enviar mensaje de texto</a>
    </div>
    <p class="xs muted" id="rchint" style="margin-top:8px;line-height:1.5">${tel?'':'Este cuarto no tiene el WhatsApp del inquilino. Agrégalo en Cuartos → Editar. '}${db.settings.firma?'':'Aún no hay firma del arrendador: agrégala en Ajustes.'}</p>`,()=>{});
@@ -676,6 +677,33 @@ function scanRun(){
 function sigSave(){const c=document.getElementById('pad');if(!c||!padDirty){toast('Primero dibuja o sube la firma');return}
   const url=trimSig(c);if(!url){toast('No se distingue la firma. Inténtalo de nuevo.');return}db.settings.firma=url;loadSig();save();render();toast('Firma guardada')}
 
+/* ---------- Comprobantes de pago (fotos en este dispositivo) ---------- */
+const photos={_p:null,
+  db(){if(!this._p)this._p=new Promise((res,rej)=>{try{const r=indexedDB.open('alquileres_fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return this._p},
+  async tx(mode,fn){const d=await this.db();return new Promise((res,rej)=>{const t=d.transaction('fotos',mode),st=t.objectStore('fotos'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})},
+  get(id){return this.tx('readonly',s=>s.get(id))},put(id,v){return this.tx('readwrite',s=>s.put(v,id))},del(id){return this.tx('readwrite',s=>s.delete(id))},clear(){return this.tx('readwrite',s=>s.clear())},
+  async all(){const d=await this.db();return new Promise((res,rej)=>{const o={},t=d.transaction('fotos','readonly'),c=t.objectStore('fotos').openCursor();c.onsuccess=()=>{const k=c.result;if(k){o[k.key]=k.value;k.continue()}};t.oncomplete=()=>res(o);t.onerror=()=>rej(t.error)})}
+};
+let comp={data:null,removed:false};
+function compressImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.78))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+const compField=()=>`<div class="fld"><label>Comprobante de pago (opcional)</label>
+  <div style="border:1px dashed var(--line);border-radius:12px;padding:10px;display:flex;align-items:center;gap:12px;background:var(--bg)">
+   <img id="compprev" alt="Comprobante adjunto" data-act="comp-view" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:none;cursor:zoom-in">
+   <span class="grow xs muted" id="compmsg">Captura de la transferencia o foto del depósito.</span>
+   <label class="btn btn-sm" for="compin" style="cursor:pointer">${ic('camera',16)}<span id="compbtn">Adjuntar</span><input type="file" id="compin" accept="image/*" hidden></label>
+   <button type="button" class="btn btn-sm" id="comprm" data-act="comp-rm" hidden aria-label="Quitar comprobante">${ic('trash',16)}</button></div></div>`;
+function compShow(data){const p=document.getElementById('compprev');if(!p)return;const has=!!data;p.style.display=has?'':'none';if(has)p.src=data;else p.removeAttribute('src');
+  document.getElementById('comprm').hidden=!has;document.getElementById('compbtn').textContent=has?'Cambiar':'Adjuntar';document.getElementById('compmsg').textContent=has?'Comprobante adjunto. Tócalo para verlo.':'Captura de la transferencia o foto del depósito.'}
+async function compInit(x){comp={data:null,removed:false,id:x&&x.id};if(x&&x.comp){try{const d=await photos.get(x.id);if(d&&comp.id===x.id){comp.orig=d;compShow(d)}}catch(e){}}}
+async function compCommit(m){const c=comp;comp={data:null,removed:false};try{if(c.data){await photos.put(m.id,c.data);m.comp=true}else if(c.removed){await photos.del(m.id);m.comp=false}}catch(e){toast('No se pudo guardar el comprobante en este dispositivo')}}
+function compView(){const d=comp.data||(!comp.removed&&comp.orig);if(!d)return;const back=document.getElementById('sf');back.style.display='none';
+  const v=document.createElement('div');v.className='scrim';v.style.cssText='display:grid;place-items:center;padding:16px;z-index:45;background:rgba(10,14,20,.85)';v.innerHTML=`<img src="${d}" alt="Comprobante" style="max-width:100%;max-height:85vh;border-radius:12px">`;
+  v.onclick=()=>{v.remove();back.style.display=''};document.body.appendChild(v)}
+async function viewComp(id){let d=null;try{d=await photos.get(id)}catch(e){}const x=db.movs.find(m=>m.id===id);
+  sheet('Comprobante de pago',d?`<img src="${d}" alt="Comprobante" style="width:100%;border-radius:12px;margin-bottom:12px"><p class="xs muted" style="margin-bottom:12px">${x?esc(roomName(x.room))+' · '+fmt(x.monto)+' · '+dateLabel(x.f):''}</p><button type="button" class="btn" style="width:100%" data-act="comp-dl" data-id="${esc(id)}">${ic('dl',18)}Descargar</button>`:'<div class="empty">No se encontró la foto en este dispositivo.</div>',()=>{})}
+
 /* ---------- Hojas (formularios) ---------- */
 function close(){document.getElementById('sheet-root').innerHTML=''}
 function sheet(title,body,onSubmit){
@@ -702,16 +730,18 @@ function movForm(x,type,pre){
    <div class="two"><div class="fld"><label for="m_c">Categoría</label><select id="m_c" name="cat">${opts(t)}</select></div><div class="fld"><label for="m_f">Fecha</label><input id="m_f" name="f" type="date" required value="${x?x.f:defDate(ui.month)}"></div></div>
    <div class="fld"><label for="m_r">Cuarto</label><select id="m_r" name="room">${roomOpts(x?x.room:p.room)}</select></div>
    <div class="two"><div class="fld"><label for="m_p">Forma de pago</label><select id="m_p" name="pago">${PAGOS.map(o=>`<option ${(x&&x.pago||'Efectivo')===o?'selected':''}>${o}</option>`).join('')}</select></div><div class="fld"><label for="m_n">Detalle (opcional)</label><input id="m_n" name="nota" maxlength="80" value="${esc(x?x.nota:(p.nota||''))}" placeholder="Proveedor, qué se reparó…"></div></div>
+   ${compField()}
    ${x&&canRec(x)?`<button type="button" class="btn" style="width:100%;margin-bottom:12px" data-act="recibo" data-id="${esc(x.id)}">${ic('file',18)}${x.rec?'Ver recibo N.º '+recNo(x.rec):'Generar recibo'}</button>`:''}
    <div class="form-actions">${x?`<button type="button" class="btn btn-danger" data-act="del-mov" data-id="${esc(x.id)}">Eliminar</button>`:''}<button class="btn btn-pri">Guardar</button></div>`,d=>{
     const a=num(d.monto);if(a<=0){toast('Escribe un monto mayor que 0');return false}
     const rec={t:d.t,monto:a,cat:d.cat,f:d.f||today(),room:d.room||'',nota:(d.nota||'').trim(),pago:d.pago||'Efectivo'};
     let m=x;if(x)Object.assign(x,rec);else{m={id:uid(),...rec};const r=db.rooms.find(z=>z.id===m.room);if(r&&r.inq)m.inq=r.inq;db.movs.push(m)}
-    const nuevo=!x&&canRec(m);if(nuevo)assignRec(m);
+    const nuevo=!x&&canRec(m);if(nuevo)assignRec(m);compCommit(m).then(()=>{save();render()});
     if(rec.f.slice(0,7)!==ui.month)ui.month=rec.f.slice(0,7);commit(x?'Movimiento actualizado':'Movimiento guardado');
     if(nuevo)setTimeout(()=>receiptSheet(m.id),250);
   });
   f.querySelectorAll('input[name=t]').forEach(r=>r.onchange=()=>{f.querySelector('#m_c').innerHTML=opts(r.value)});
+  compInit(x);
 }
 function cobrarForm(id){
   const s=stats(ui.month),ds=s.cobro.filter(c=>c.debe>0);
@@ -721,14 +751,16 @@ function cobrarForm(id){
   const f=sheet('Cobrar renta',`<div class="fld"><label for="c_r">Cuarto</label><select id="c_r" name="room">${ds.map(c=>`<option value="${esc(c.id)}" ${c.id===sel.id?'selected':''}>${esc(c.nom)} · ${esc(c.inq)} (debe ${fmt(c.debe)})</option>`).join('')}</select></div>
    ${money('monto','Monto recibido',sel.debe,1)}
    <div class="two"><div class="fld"><label for="c_f">Fecha</label><input id="c_f" name="f" type="date" required value="${defDate(ui.month)}"></div><div class="fld"><label for="c_p">Forma de pago</label><select id="c_p" name="pago">${PAGOS.map(o=>`<option>${o}</option>`).join('')}</select></div></div>
+   ${compField()}
    <p class="xs muted" style="margin:-4px 0 14px">Se registra como renta de ${esc(monthName(ui.month).toLowerCase())}. Si paga una parte, queda el saldo pendiente.</p>
    <div class="form-actions"><button class="btn btn-pri">${ic('cash',18)}Registrar y ver recibo</button></div>`,d=>{
     const a=num(d.monto),c=s.cobro.find(z=>z.id===d.room);if(a<=0||!c){toast('Escribe un monto mayor que 0');return false}
     let f=d.f||today();if(f.slice(0,7)!==ui.month)f=defDate(ui.month);
-    const m=assignRec({id:uid(),t:'in',cat:'Renta',room:c.id,monto:a,f,nota:'',pago:d.pago||'Efectivo',inq:c.inq});db.movs.push(m);
+    const m=assignRec({id:uid(),t:'in',cat:'Renta',room:c.id,monto:a,f,nota:'',pago:d.pago||'Efectivo',inq:c.inq});db.movs.push(m);compCommit(m).then(()=>{save();render()});
     commit(a>=c.debe?`Renta de ${c.nom} cobrada`:`Cobro parcial. Queda pendiente ${fmt(c.debe-a)}`);setTimeout(()=>receiptSheet(m.id),250);
   });
   f.querySelector('#c_r').onchange=e=>{const c=ds.find(z=>z.id===e.target.value);if(c)f.querySelector('#f_monto').value=c.debe};
+  compInit(null);
 }
 function roomForm(id){
   const r=db.rooms.find(x=>x.id===id);
@@ -745,6 +777,7 @@ function delMov(id){
   const x=db.movs.find(m=>m.id===id);if(!x)return;db.movs=db.movs.filter(m=>m.id!==id);
   if(x.rec){db.settings.anul=(db.settings.anul||[]).concat(x.rec)}save();close();render();
   toast(x.rec?`Eliminado. Recibo N.º ${recNo(x.rec)} anulado`:'Movimiento eliminado',{label:'Deshacer',fn:()=>{db.movs.push(x);if(x.rec)db.settings.anul=(db.settings.anul||[]).filter(n=>n!==x.rec);save();render();toast('Movimiento restaurado')}});
+  if(x.comp)setTimeout(()=>{if(!db.movs.some(m=>m.id===x.id))photos.del(x.id).catch(()=>{})},7000);
 }
 function sample(){
   const m=ui.month,D=d=>`${m}-${pad(d)}`;
@@ -757,11 +790,12 @@ function sample(){
   if(!db.settings.prop)db.settings.prop='Sra. Marta Hernández';
   commit('Datos de ejemplo cargados. Bórralos en Ajustes cuando empieces.');
 }
-function backup(){download(`respaldo-alquileres-${today()}.json`,new Blob([JSON.stringify({app:'alquileres',version:2,fecha:today(),datos:db})],{type:'application/json'}));toast('Respaldo descargado')}
+async function backup(){let fotos={};try{fotos=await photos.all()}catch(e){}download(`respaldo-alquileres-${today()}.json`,new Blob([JSON.stringify({app:'alquileres',version:2,fecha:today(),datos:db,fotos})],{type:'application/json'}));toast('Respaldo descargado'+(Object.keys(fotos).length?` con ${Object.keys(fotos).length} comprobante(s)`:''))}
 async function restore(file){
   try{const d=JSON.parse(await file.text());if(d.app!=='alquileres'||!d.datos)throw 0;
     let nd=null;if(d.version>=2)nd=tidy(d.datos);else{const o={};Object.entries(d.datos).forEach(([k,v])=>{if(k.startsWith('alq:'))o[k.slice(4)]=JSON.parse(v)});nd=fromV1(o)}
-    if(!nd)throw 0;db=nd;loadSig();commit('Respaldo restaurado'+(d.fecha?' del '+d.fecha:''));
+    if(!nd)throw 0;if(d.fotos)for(const[k,v]of Object.entries(d.fotos))if(typeof v==='string'&&v.startsWith('data:image/'))await photos.put(k,v).catch(()=>{});
+    db=nd;loadSig();commit('Respaldo restaurado'+(d.fecha?' del '+d.fecha:''));
   }catch(e){toast('Ese archivo no es un respaldo válido de esta app')}
 }
 
@@ -779,7 +813,9 @@ const A={
  'del-room':d=>{const r=db.rooms.find(x=>x.id===d.id);confirmSheet('¿Eliminar '+esc(r?r.nom:'el cuarto')+'?','Los movimientos ya registrados se conservan y quedarán como “General”.','Eliminar','del-room-yes');document.getElementById('sf').dataset.id=d.id},
  'del-room-yes':()=>{const id=document.getElementById('sf').dataset.id;db.rooms=db.rooms.filter(x=>x.id!==id);commit('Cuarto eliminado')},
  'st-share':()=>stShare(),'st-png':()=>stPng(),'st-pdf':()=>stPdf(),
- recibo:d=>{close();receiptSheet(d.id)},'rc-share':()=>rcShare(),'rc-png':()=>rcPng(),'rc-pdf':()=>rcPdf(),
+ recibo:d=>{close();receiptSheet(d.id)},
+ 'comp-rm':()=>{comp.data=null;comp.removed=true;compShow(null)},'comp-view':()=>compView(),
+ 'view-comp':d=>viewComp(d.id),'comp-dl':async d=>{try{const v=await photos.get(d.id);const b=await (await fetch(v)).blob();download(`Comprobante ${d.id}.jpg`,b)}catch(e){toast('No se pudo descargar')}},'rc-share':()=>rcShare(),'rc-png':()=>rcPng(),'rc-pdf':()=>rcPdf(),
  'sig-clear':()=>bindPad(),'sig-save':()=>sigSave(),
  'sig-draw':()=>{document.getElementById('drawbox').style.display='';document.getElementById('scanbox').style.display='none';scan=null;bindPad()},
  'scan-save':()=>{if(!scan||!scan.out){toast('Primero escanea la firma');return}db.settings.firma=scan.out.toDataURL('image/png');scan=null;loadSig();save();render();toast('Firma guardada')},
@@ -790,14 +826,15 @@ const A={
  'sample-yes':()=>sample(),
  backup:()=>backup(),
  wipe:()=>confirmSheet('¿Borrar todos los datos?','Se eliminarán cuartos, movimientos y ajustes. Descarga un respaldo antes si quieres conservarlos. No se puede deshacer.','Sí, borrar','wipe-yes'),
- 'wipe-yes':()=>{db=blank();loadSig();commit('Datos borrados')}
+ 'wipe-yes':()=>{db=blank();loadSig();photos.clear().catch(()=>{});commit('Datos borrados')}
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t.dataset,t)}});
-document.addEventListener('change',e=>{if(e.target.id==='restore'&&e.target.files[0]){restore(e.target.files[0]);e.target.value=''}if((e.target.id==='sigup'||e.target.id==='sigcam')&&e.target.files[0]){scanStart(e.target.files[0]);e.target.value=''}});
+document.addEventListener('change',async e=>{if(e.target.id==='compin'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';try{comp.data=await compressImg(f);comp.removed=false;compShow(comp.data)}catch(x){toast('No se pudo abrir la imagen')}return}
+  if(e.target.id==='restore'&&e.target.files[0]){restore(e.target.files[0]);e.target.value=''}if((e.target.id==='sigup'||e.target.id==='sigcam')&&e.target.files[0]){scanStart(e.target.files[0]);e.target.value=''}});
 document.addEventListener('input',e=>{if(['sens','noline','inkc'].includes(e.target.id)){clearTimeout(scanT);scanT=setTimeout(scanRun,60)}});
 document.addEventListener('change',e=>{if(['noline','inkc'].includes(e.target.id))scanRun()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-window.addEventListener('hashchange',render);
+window.addEventListener('hashchange',()=>{close();render()});
 
 /* ---------- Inicio ---------- */
 (async()=>{
