@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function correo() {
+      return request.auth != null && request.auth.token.email_verified == true
+        ? request.auth.token.email.lower() : '';
+    }
+    function esAdmin() { return correo() == 'fernandoantonio.um@gmail.com'; }
+    function esDueno() { return correo() == 'rafaelalexander.um@gmail.com'; }
+
+    match /casas/{casa}/{documento=**} {
+      allow read: if esAdmin() || esDueno();
+      allow write: if esAdmin();
+    }
+  }
+}

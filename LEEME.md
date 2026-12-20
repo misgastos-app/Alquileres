@@ -1,24 +1,22 @@
-# Control de alquileres: cómo publicarla gratis
+# Control de Alquileres: datos compartidos con Firebase
 
-Es la misma forma en que publicaste Mis Gastos: GitHub Pages, sin cuentas para quien la usa.
+## 1. Reglas de seguridad (una sola vez)
+Firebase → Firestore Database → pestaña **Reglas** → borra todo, pega el contenido de `firestore.rules` y toca **Publicar**.
 
-## Archivos (súbelos todos, sin carpetas)
-- `index.html`: la app
-- `manifest.webmanifest`, `sw.js`: para instalarla en el teléfono y que abra sin internet
-- `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`: el ícono
+- fernandoantonio.um@gmail.com → administrador (registra y edita)
+- rafaelalexander.um@gmail.com → dueño (solo consulta)
 
-## Pasos
-1. En GitHub, entra a la organización **misgastos-app** y crea un repositorio público llamado **Alquileres**.
-2. Pulsa **Add file → Upload files**, arrastra los 6 archivos de la app (este LEEME es opcional) y pulsa **Commit changes**.
-3. Ve a **Settings → Pages**. En *Branch* elige **main** y la carpeta **/ (root)**, y pulsa **Save**.
-4. En uno o dos minutos la app estará en: **https://misgastos-app.github.io/Alquileres/**
+## 2. Opcional: entrar con correo y contraseña
+Si en algún teléfono no funciona "Continuar con Google":
+Authentication → Método de acceso → **Correo electrónico/contraseña** → Habilitar → Guardar.
 
-## Instalarla en el iPhone
-Abre el enlace en **Safari**, toca **Compartir → Agregar a pantalla de inicio**.
+## 3. Subir a GitHub
+Repositorio **Alquileres** → Add file → Upload files → sube todos los archivos (reemplazan los anteriores) → Commit changes.
+Enlace: https://misgastos-app.github.io/Alquileres/
 
-## Importante sobre los datos
-- Se guardan **solo en el teléfono o navegador** donde la usas. Nadie más los ve, tampoco GitHub.
-- Al cerrar cada mes, toca **Descargar respaldo** (sección Respaldo). Con **Restaurar respaldo** recuperas todo en otro dispositivo o si borras el navegador.
+## 4. Primer uso
+1. El **administrador** abre la app en el teléfono donde ya tiene los datos e inicia sesión con Google: los datos de ese teléfono se suben solos a la nube.
+2. Después, el **dueño** abre el mismo enlace e inicia sesión con su cuenta: verá todo en modo consulta.
 
 ## Si después cambias la app
-Sube los archivos nuevos reemplazando los anteriores. En `sw.js` sube el número de versión (`alquileres-v2` → `alquileres-v3`, y así sucesivamente) para que los teléfonos reciban la actualización.
+En `sw.js` sube el número de versión (`alquileres-v8` → `alquileres-v9`…) para que los teléfonos reciban la actualización.
