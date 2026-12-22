@@ -175,12 +175,13 @@ const brand=(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-
 
 /* ---------- Datos ---------- */
 const KEY='alquileres_v2';
-const CAT_IN=['Renta','Depósito','Mora / recargo','Otro ingreso'];
+const CAT_IN=['Renta','Depósito','Mora / recargo','Cargo adicional','Otro ingreso'];
 const CAT_OUT=['Luz','Agua','Internet','Limpieza','Reparación','Mantenimiento','Impuestos','Otro egreso'];
-const COLORS={'Luz':'#C9A227','Agua':'#3B6FD4','Internet':'#8B5CF6','Limpieza':'#2A9D8F','Reparación':'#E48A4F','Mantenimiento':'#D14D72','Impuestos':'#64748B','Otro egreso':'#A3400D','Renta':'#0B7A6C','Depósito':'#0F5F59','Mora / recargo':'#5B8C2A','Otro ingreso':'#0F6B47'};
+const COLORS={'Luz':'#C9A227','Agua':'#3B6FD4','Internet':'#8B5CF6','Limpieza':'#2A9D8F','Reparación':'#E48A4F','Mantenimiento':'#D14D72','Impuestos':'#64748B','Otro egreso':'#A3400D','Renta':'#0B7A6C','Depósito':'#0F5F59','Mora / recargo':'#5B8C2A','Cargo adicional':'#B5470F','Otro ingreso':'#0F6B47'};
 const catColor=c=>COLORS[c]||'#64748B';
 const blank=()=>({v:2,settings:{prop:'',adm:'',tel:'',mail:'',com:10,base:'in',arr:'Fernando Antonio Urrutia Martínez',dir:'Colonia Urbesa, pasaje C, #24, San Miguel',ciudad:'San Miguel',recNext:1,firma:'',anul:[]},rooms:[],movs:[],fixed:[]});
-const REC_CATS=['Renta','Depósito','Mora / recargo'];
+const REC_CATS=['Renta','Depósito','Mora / recargo','Cargo adicional'];
+const CARGOS=['Daños','Llaves','Limpieza','Recargo por atraso','Otro'];
 const PAGOS=['Efectivo','Transferencia','Depósito bancario','Cheque'];
 const recNo=n=>String(n||0).padStart(4,'0');
 const canRec=x=>x&&x.t==='in'&&x.room&&REC_CATS.includes(x.cat);
@@ -342,7 +343,7 @@ R.inicio=()=>{
     <div class="card kpi"><p class="lbl">Tu comisión (${s.pc}%)</p><p class="val">${cnt(s.com)}</p><p class="hint">${db.settings.base==='rent'?'Sobre las rentas cobradas':'Sobre los ingresos cobrados'}</p></div>
    </div></div>
   <div class="actions" style="margin-bottom:16px">
-   <button class="qa" data-act="cobrar"><i style="background:var(--good-soft);color:var(--good)">${ic('cash')}</i>Cobrar renta</button>
+   <button class="qa" data-act="cobrar"><i style="background:var(--good-soft);color:var(--good)">${ic('cash')}</i>Cobrar</button>
    <button class="qa" data-act="add-mov" data-t="out"><i style="background:var(--acc-soft);color:var(--acc)">${ic('tool')}</i>Registrar gasto</button>
    <button class="qa" data-act="add-mov" data-t="in"><i>${ic('down')}</i>Otro ingreso</button>
    <button class="qa" data-act="go" data-v="estado"><i style="background:#1FA8551f;color:#1FA855">${ic('send')}</i>Enviar estado</button></div>
@@ -391,7 +392,7 @@ R.cuartos=()=>{
    <p class="xs muted">${c.ocupado?'Inquilino':'Estado'}</p><p class="b ellip" style="margin-top:2px">${c.ocupado?esc(c.inq):'Desocupado'}</p>
    <p style="font-size:24px;font-weight:800;margin-top:12px" class="nw">${fmt(c.renta)} <span class="muted small" style="font-weight:500">al mes</span></p>
    ${c.ocupado?`<div class="bar" style="margin:12px 0 8px"><div style="width:${c.renta?Math.min(c.pagado/c.renta,1)*100:0}%;background:var(--good)"></div></div><p class="xs muted">Cobrado ${fmt(c.pagado)} en ${monthName(ui.month).toLowerCase()} · paga el día ${c.dia||1}</p>`:''}
-   <div class="row" style="margin-top:14px;gap:8px">${c.debe>0.004?`<button class="btn btn-pri btn-sm" data-act="cobrar" data-id="${esc(c.id)}">${ic('cash',16)}Cobrar</button>`:''}<button class="btn btn-sm" data-act="edit-room" data-id="${esc(c.id)}">Editar</button></div></div>`;
+   <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">${c.debe>0.004?`<button class="btn btn-pri btn-sm" data-act="cobrar" data-id="${esc(c.id)}">${ic('cash',16)}Cobrar</button>`:c.ocupado?`<button class="btn btn-sm" data-act="cobrar" data-id="${esc(c.id)}">${ic('plus',16)}Otro cobro</button>`:''}<button class="btn btn-sm" data-act="edit-room" data-id="${esc(c.id)}">Editar</button></div></div>`;
   return topbar('Cuartos','Inquilinos, rentas y estado de pago',true,`<button class="btn btn-pri" data-act="edit-room">${ic('plus',18)}Nuevo cuarto</button>`)+`
   <div class="grid g3" style="margin-bottom:16px"><div class="card kpi"><p class="lbl">Ocupados</p><p class="val">${occ} de ${tot}</p><p class="hint">${tot?Math.round(occ/tot*100)+'% de ocupación':'Sin cuartos'}</p></div><div class="card kpi"><p class="lbl">Rentas del mes</p><p class="val">${fmt(s.esperado)}</p></div><div class="card kpi"><p class="lbl">Por cobrar</p><p class="val ${s.pend>0?'neg':'pos'}">${fmt(s.pend)}</p></div></div>
   ${tot?`<div class="grid g3">${s.cobro.map(card).join('')}</div>`:`<div class="card empty"><b>Agrega tu primer cuarto</b>Con el nombre, el inquilino, la renta y el día de pago.<div class="row" style="justify-content:center;margin-top:14px;flex-wrap:wrap;gap:8px"><button class="btn btn-pri btn-sm" data-act="edit-room">${ic('plus',16)}Agregar cuarto</button><button class="btn btn-sm" data-act="sample">Ver con datos de ejemplo</button></div></div>`}`;
@@ -549,12 +550,19 @@ function words(n){if(n===0)return'cero';const m=Math.floor(n/1e6),k=Math.floor(n
   if(k)out.push(k===1?'mil':w999(k).replace(/uno$/,'ún')+' mil');if(u)out.push(w999(u));return out.join(' ')}
 function letras(n){const e=Math.floor(r2(n)),c=Math.round((r2(n)-e)*100);return cap(words(e))+' '+pad(c)+'/100 dólares'}
 function fechaLarga(f){const[a,b,c]=f.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}
+const ORD={'Renta':0,'Depósito':1,'Mora / recargo':2,'Cargo adicional':3};
 function recInfo(x){
   const r=db.rooms.find(z=>z.id===x.room)||{nom:'Cuarto',renta:0},mes=x.f.slice(0,7),mn=monthName(mes).toLowerCase(),inq=x.inq||r.inq||'Inquilino';
-  const c=stats(mes).cobro.find(z=>z.id===x.room),debe=x.cat==='Renta'&&c?c.debe:0;
-  const conc=x.cat==='Renta'?(debe>0?`abono al alquiler del ${r.nom} correspondiente a ${mn}`:`alquiler del ${r.nom} correspondiente a ${mn}`):x.cat==='Depósito'?`depósito de garantía del ${r.nom}`:`recargo por pago tardío del alquiler del ${r.nom}, ${mn}`;
-  const short=x.cat==='Renta'?(debe>0?'Abono al alquiler de ':'Alquiler de ')+mn:x.cat==='Depósito'?'Depósito de garantía':'Recargo por pago tardío';
-  return{r,inq,debe,conc,short,mes,tel:(r.tel||'').replace(/\D/g,'')};
+  const items=(x.rec?db.movs.filter(m=>m.rec===x.rec&&m.room===x.room&&m.t==='in'):[x]).sort((a,b)=>(ORD[a.cat]??9)-(ORD[b.cat]??9));
+  const c=stats(mes).cobro.find(z=>z.id===x.room),hasRent=items.some(m=>m.cat==='Renta'),debe=hasRent&&c?c.debe:0;
+  const lines=items.map(m=>{const nota=(m.nota||'').trim();
+    if(m.cat==='Renta')return{label:(debe>0?'Abono al alquiler de ':'Alquiler de ')+mn,phrase:`${debe>0?'abono al alquiler':'alquiler'} del ${r.nom} correspondiente a ${mn}`,monto:m.monto};
+    if(m.cat==='Depósito')return{label:'Depósito de garantía',phrase:'depósito de garantía',monto:m.monto};
+    if(m.cat==='Mora / recargo')return{label:'Recargo por atraso',phrase:'recargo por pago tardío',monto:m.monto};
+    return{label:nota?cap(nota):'Cargo adicional',phrase:nota?'cargo por '+nota.charAt(0).toLowerCase()+nota.slice(1):'cargo adicional',monto:m.monto}});
+  const ph=lines.map(l=>l.phrase),conc=ph.length>1?ph.slice(0,-1).join(', ')+' y '+ph[ph.length-1]:ph[0];
+  const total=r2(items.reduce((a,m)=>a+m.monto,0));
+  return{r,inq,debe,hasRent,conc:hasRent?conc:conc+` del ${r.nom}`,lines,total,items,mes,tel:(r.tel||'').replace(/\D/g,'')};
 }
 function richWrap(g,segs,x,y,maxW,lh,F){
   const words=[];segs.forEach(([t,b])=>String(t).split(/(\s+)/).forEach(w=>{if(w)words.push([w,b])}));
@@ -564,21 +572,24 @@ function richWrap(g,segs,x,y,maxW,lh,F){
 }
 function receiptCanvas(x){
   const st=db.settings,i=recInfo(x),W=920,P=40,F='Inter, -apple-system, "Helvetica Neue", Arial, sans-serif';
-  const c=document.createElement('canvas');c.width=W;c.height=1600;const g=c.getContext('2d');
-  g.fillStyle='#ffffff';g.fillRect(0,0,W,1600);
+  const c=document.createElement('canvas');c.width=W;c.height=2600;const g=c.getContext('2d');
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,2600);
   g.fillStyle='#0B1F33';g.fillRect(0,0,W,150);
   g.fillStyle='#fff';g.font=`700 36px ${F}`;g.fillText('Recibo de arrendamiento',P,70);
   g.fillStyle='#B9C7D6';g.font=`500 22px ${F}`;g.fillText(fitText(g,st.dir||'',W-P*2-170),P,108);
   g.textAlign='right';g.font=`500 20px ${F}`;g.fillText('N.º',W-P,58);g.fillStyle='#3FB8A9';g.font=`700 38px ${F}`;g.fillText(recNo(x.rec),W-P,100);g.textAlign='left';
   let y=200;g.fillStyle='#5B6472';g.font=`500 22px ${F}`;g.fillText(`${st.ciudad?st.ciudad+', ':''}${fechaLarga(x.f)}`,P,y);
-  y+=50;y=richWrap(g,[['Recibí de '],[i.inq,1],[' la cantidad de '],[letras(x.monto).toLowerCase(),1],[`, en concepto de ${i.conc}.`]],P,y,W-P*2,38,F);
+  y+=50;y=richWrap(g,[['Recibí de '],[i.inq,1],[' la cantidad de '],[letras(i.total).toLowerCase(),1],[`, en concepto de ${i.conc}.`]],P,y,W-P*2,38,F);
   y+=30;
-  const rows=[['Arrendatario',i.inq],['Cuarto',i.r.nom],['Concepto',cap(i.short)],['Forma de pago',x.pago||'Efectivo']];if(x.cat==='Renta')rows.push(['Saldo pendiente',fmt(i.debe)]);
-  rows.forEach(([a,b])=>{g.fillStyle='#E4E7EB';g.fillRect(P,y,W-P*2,1.5);g.fillStyle='#5B6472';g.font=`500 24px ${F}`;g.fillText(a,P,y+36);
-    g.fillStyle=a==='Saldo pendiente'&&i.debe>0?'#B42318':'#14181F';g.textAlign='right';g.fillText(fitText(g,b,W-P*2-240),W-P,y+36);g.textAlign='left';y+=54});
+  const row=(a,b,col,bold)=>{g.fillStyle='#E4E7EB';g.fillRect(P,y,W-P*2,1.5);g.fillStyle='#5B6472';g.font=`500 24px ${F}`;g.fillText(fitText(g,a,W-P*2-260),P,y+36);
+    g.fillStyle=col||'#14181F';g.font=`${bold?700:500} 24px ${F}`;g.textAlign='right';g.fillText(fitText(g,b,W-P*2-240),W-P,y+36);g.textAlign='left';y+=54};
+  row('Arrendatario',i.inq);row('Cuarto',i.r.nom);
+  if(i.lines.length===1)row('Concepto',i.lines[0].label);
+  else{y+=10;g.fillStyle='#5B6472';g.font=`700 18px ${F}`;g.fillText('DETALLE DEL PAGO',P,y+22);y+=34;i.lines.forEach(l=>row(l.label,fmt(l.monto),'#14181F',true))}
+  row('Forma de pago',x.pago||'Efectivo');if(i.hasRent)row('Saldo pendiente de renta',fmt(i.debe),i.debe>0?'#B42318':'#14181F');
   y+=14;g.fillStyle='#0B1F33';rr(g,P,y,W-P*2,96,20);g.fill();
-  g.fillStyle='#B9C7D6';g.font=`500 24px ${F}`;g.fillText('Total recibido',P+28,y+58);g.fillStyle='#fff';g.font=`700 44px ${F}`;g.textAlign='right';g.fillText(fmt(x.monto),W-P-28,y+64);
-  y+=96+36;g.fillStyle='#0B7A6C';g.font=`500 22px ${F}`;g.fillText(letras(x.monto),W-P,y);g.textAlign='left';
+  g.fillStyle='#B9C7D6';g.font=`500 24px ${F}`;g.fillText('Total recibido',P+28,y+58);g.fillStyle='#fff';g.font=`700 44px ${F}`;g.textAlign='right';g.fillText(fmt(i.total),W-P-28,y+64);
+  y+=96+36;g.fillStyle='#0B7A6C';g.font=`500 22px ${F}`;g.fillText(letras(i.total),W-P,y);g.textAlign='left';
   y+=40;const cw=(W-P*2-40)/2,sh=110;
   if(st.firma&&sigImg&&sigImg.complete&&sigImg.naturalWidth){const k=Math.min((cw-20)/sigImg.naturalWidth,(sh-6)/sigImg.naturalHeight),w=sigImg.naturalWidth*k,h=sigImg.naturalHeight*k;g.drawImage(sigImg,P+(cw-w)/2,y+sh-h,w,h)}
   y+=sh+4;g.fillStyle='#14181F';g.fillRect(P,y,cw,2);g.fillRect(P+cw+40,y,cw,2);
@@ -595,13 +606,13 @@ async function receiptSheet(id){
   const c=receiptCanvas(x),i=recInfo(x),first=i.inq.split(' ')[0];
   const name=`Recibo ${recNo(x.rec)} - ${i.inq}`.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim();
   const tel=i.tel.length===8?'503'+i.tel:i.tel;
-  const msg=`Hola ${first}, le comparto el recibo N.º ${recNo(x.rec)} por ${fmt(x.monto)} en concepto de ${i.conc}. ¡Gracias!`;
+  const msg=`Hola ${first}, le comparto el recibo N.º ${recNo(x.rec)} por ${fmt(i.total)} en concepto de ${i.conc}. ¡Gracias!`;
   rcp={c,name,png:null,pdf:null,x,i,tel,msg};
   sheet(`Recibo N.º ${recNo(x.rec)}`,`<img src="${c.toDataURL('image/png')}" alt="Recibo ${recNo(x.rec)} de ${esc(i.inq)}" class="stimg" style="margin-bottom:14px">
    <div class="grid" style="gap:10px">
     <button type="button" class="btn btn-wa" id="rcshare" data-act="rc-share">${ic('send',18)}<span id="rcsl">Preparando PDF…</span></button>
     <div class="two"><button type="button" class="btn" data-act="rc-pdf">${ic('dl',18)}Descargar PDF</button><button type="button" class="btn" data-act="rc-png">${ic('dl',18)}Descargar imagen</button></div>
-    ${x.comp?`<button type="button" class="btn" data-act="view-comp" data-id="${esc(x.id)}">${ic('file',18)}Ver comprobante de pago</button>`:''}
+    ${i.items.find(m=>m.comp)?`<button type="button" class="btn" data-act="view-comp" data-id="${esc(i.items.find(m=>m.comp).id)}">${ic('file',18)}Ver comprobante de pago</button>`:''}
     <a class="btn btn-sm" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="justify-self:center;border:0;background:none;color:var(--muted)">${ic('chat',16)}Solo enviar mensaje de texto</a>
    </div>
    <p class="xs muted" id="rchint" style="margin-top:8px;line-height:1.5">${tel?'':'Este cuarto no tiene el WhatsApp del inquilino. Agrégalo en Cuartos → Editar. '}${db.settings.firma?'':'Aún no hay firma del arrendador: agrégala en Ajustes.'}</p>`,()=>{});
@@ -817,23 +828,45 @@ function fixForm(id){
 function fixReg(id){const f=db.fixed.find(x=>x.id===id);if(!f)return;
   movForm(null,'out',{cat:f.cat,room:f.room,nota:f.desc,monto:f.auto?f.monto:'',fix:f.id,f:fixDate(f,ui.month),pago:f.pago})}
 function cobrarForm(id){
-  const s=stats(ui.month),ds=s.cobro.filter(c=>c.debe>0);
   if(!db.rooms.length){roomForm();return}
-  if(!ds.length){toast('Todas las rentas de '+monthName(ui.month).toLowerCase()+' están cobradas');return}
-  const sel=ds.find(c=>c.id===id)||ds[0];
-  const f=sheet('Cobrar renta',`<div class="fld"><label for="c_r">Cuarto</label><select id="c_r" name="room">${ds.map(c=>`<option value="${esc(c.id)}" ${c.id===sel.id?'selected':''}>${esc(c.nom)} · ${esc(c.inq)} (debe ${fmt(c.debe)})</option>`).join('')}</select></div>
-   ${money('monto','Monto recibido',sel.debe,1)}
+  const s=stats(ui.month),ds=s.cobro.filter(c=>c.ocupado);
+  if(!ds.length){toast('Agrega el inquilino al cuarto antes de cobrar');return}
+  const sel=ds.find(c=>c.id===id)||ds.find(c=>c.debe>0)||ds[0];
+  const inp=(id,v,ph)=>`<input id="${id}" type="number" inputmode="decimal" step="0.01" min="0" value="${v}" placeholder="${ph||'0.00'}">`;
+  const f=sheet('Cobrar',`<div class="fld"><label for="c_r">Cuarto</label><select id="c_r" name="room">${ds.map(c=>`<option value="${esc(c.id)}" ${c.id===sel.id?'selected':''}>${esc(c.nom)} · ${esc(c.inq)} (${c.debe>0?'debe '+fmt(c.debe):'renta al día'})</option>`).join('')}</select></div>
+   <div class="fld"><label for="c_ren">Renta de ${esc(monthName(ui.month).toLowerCase())}</label>${inp('c_ren',sel.debe||'')}</div>
+   <div class="fld"><label for="c_dep">Depósito de garantía (opcional)</label>${inp('c_dep','','Solo si lo paga ahora')}</div>
+   <div class="fld" style="margin-bottom:8px"><label>Cargos adicionales (opcional)</label><div id="cargos" class="grid" style="gap:8px"></div>
+    <button type="button" class="btn btn-sm" id="addcargo" style="justify-self:start;margin-top:4px">${ic('plus',16)}Agregar cargo (daños, llaves…)</button></div>
+   <div class="row between" style="background:var(--pri-soft);border-radius:12px;padding:12px 14px;margin:6px 0 14px"><span class="small b">Total a recibir</span><span class="b nw" id="c_tot" style="font-size:20px">$0.00</span></div>
    <div class="two"><div class="fld"><label for="c_f">Fecha</label><input id="c_f" name="f" type="date" required value="${defDate(ui.month)}"></div><div class="fld"><label for="c_p">Forma de pago</label><select id="c_p" name="pago">${PAGOS.map(o=>`<option>${o}</option>`).join('')}</select></div></div>
    ${compField()}
-   <p class="xs muted" style="margin:-4px 0 14px">Se registra como renta de ${esc(monthName(ui.month).toLowerCase())}. Si paga una parte, queda el saldo pendiente.</p>
+   <p class="xs muted" style="margin:-4px 0 14px">Todo va en un solo recibo, con cada concepto detallado. Si la renta se paga en parte, queda el saldo pendiente.</p>
    <div class="form-actions"><button class="btn btn-pri">${ic('cash',18)}Registrar y ver recibo</button></div>`,d=>{
-    const a=num(d.monto),c=s.cobro.find(z=>z.id===d.room);if(a<=0||!c){toast('Escribe un monto mayor que 0');return false}
-    let f=d.f||today();if(f.slice(0,7)!==ui.month)f=defDate(ui.month);
-    const m=assignRec({id:uid(),t:'in',cat:'Renta',room:c.id,monto:a,f,nota:'',pago:d.pago||'Efectivo',inq:c.inq});db.movs.push(m);compCommit(m).then(()=>{save();render()});
-    commit(a>=c.debe?`Renta de ${c.nom} cobrada`:`Cobro parcial. Queda pendiente ${fmt(c.debe-a)}`);setTimeout(()=>receiptSheet(m.id),250);
+    const c=s.cobro.find(z=>z.id===d.room);if(!c)return false;
+    const ren=num(f.querySelector('#c_ren').value),dep=num(f.querySelector('#c_dep').value),items=[];
+    if(ren>0)items.push({cat:'Renta',monto:ren,nota:''});if(dep>0)items.push({cat:'Depósito',monto:dep,nota:''});
+    let bad=false;f.querySelectorAll('.cargo').forEach(r=>{const t=r.querySelector('select').value,de=r.querySelector('.cd').value.trim(),m=num(r.querySelector('.cm').value);
+      if(m<=0){if(de)bad=true;return}items.push(t==='Recargo por atraso'?{cat:'Mora / recargo',monto:m,nota:de}:{cat:'Cargo adicional',monto:m,nota:(t==='Otro'?(de||'Cargo adicional'):t+(de?': '+de:''))})});
+    if(bad){toast('Escribe el monto de cada cargo');return false}
+    if(!items.length){toast('Escribe al menos un monto');return false}
+    let fe=d.f||today();if(fe.slice(0,7)!==ui.month)fe=defDate(ui.month);
+    const rec=Math.max(1,parseInt(db.settings.recNext)||1);db.settings.recNext=rec+1;
+    const ms=items.map(it=>({id:uid(),t:'in',cat:it.cat,room:c.id,monto:it.monto,f:fe,nota:it.nota,pago:d.pago||'Efectivo',inq:c.inq,rec}));
+    db.movs.push(...ms);compCommit(ms[0]).then(()=>{save();render()});
+    const tot=r2(items.reduce((a,x)=>a+x.monto,0));
+    commit(`Cobro de ${fmt(tot)} registrado`+(ren>0&&ren<c.debe?`. Queda pendiente ${fmt(c.debe-ren)} de renta`:''));setTimeout(()=>receiptSheet(ms[0].id),250);
   });
-  f.querySelector('#c_r').onchange=e=>{const c=ds.find(z=>z.id===e.target.value);if(c)f.querySelector('#f_monto').value=c.debe};
-  compInit(null);
+  const total=()=>{let t=num(f.querySelector('#c_ren').value)+num(f.querySelector('#c_dep').value);f.querySelectorAll('.cargo .cm').forEach(i=>t+=num(i.value));f.querySelector('#c_tot').textContent=fmt(r2(t))};
+  const addCargo=()=>{const d=document.createElement('div');d.className='cargo';d.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px';
+    d.innerHTML=`<select aria-label="Tipo de cargo" style="height:42px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);font-size:15px">${CARGOS.map(o=>`<option>${o}</option>`).join('')}</select>
+     <input class="cm" type="number" inputmode="decimal" step="0.01" min="0" placeholder="$0.00" aria-label="Monto del cargo" style="height:42px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);font-size:16px">
+     <button type="button" class="icon-btn" aria-label="Quitar cargo">${ic('x',18)}</button>
+     <input class="cd" maxlength="60" placeholder="Detalle (ej. vidrio de la ventana)" aria-label="Detalle del cargo" style="grid-column:1/-1;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px">`;
+    d.querySelector('.icon-btn').onclick=()=>{d.remove();total()};d.querySelector('.cm').oninput=total;f.querySelector('#cargos').appendChild(d);d.querySelector('select').focus()};
+  f.querySelector('#addcargo').onclick=addCargo;f.querySelector('#c_ren').oninput=total;f.querySelector('#c_dep').oninput=total;
+  f.querySelector('#c_r').onchange=e=>{const c=ds.find(z=>z.id===e.target.value);if(c){f.querySelector('#c_ren').value=c.debe||'';total()}};
+  total();compInit(null);
 }
 function roomForm(id){
   const r=db.rooms.find(x=>x.id===id);
@@ -848,10 +881,10 @@ function roomForm(id){
 function confirmSheet(title,text,label,act){sheet(title,`<p class="small muted" style="line-height:1.55;margin-bottom:18px">${text}</p><div class="form-actions"><button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn btn-danger" data-act="${act}">${label}</button></div>`,()=>{})}
 function delMov(id){
   const x=db.movs.find(m=>m.id===id);if(!x)return;db.movs=db.movs.filter(m=>m.id!==id);
-  if(x.rec){db.settings.anul=(db.settings.anul||[]).concat(x.rec)}
+  const anula=x.rec&&!db.movs.some(m=>m.rec===x.rec);if(anula){db.settings.anul=(db.settings.anul||[]).concat(x.rec)}
   const fx=x.fix&&(db.fixed||[]).find(f=>f.id===x.fix),mo=x.f.slice(0,7);if(fx&&fx.auto){fx.skip=fx.skip||[];if(!fx.skip.includes(mo))fx.skip.push(mo)}
   save();close();render();
-  toast(x.rec?`Eliminado. Recibo N.º ${recNo(x.rec)} anulado`:'Movimiento eliminado',{label:'Deshacer',fn:()=>{if(fx&&fx.skip)fx.skip=fx.skip.filter(z=>z!==mo);db.movs.push(x);if(x.rec)db.settings.anul=(db.settings.anul||[]).filter(n=>n!==x.rec);save();render();toast('Movimiento restaurado')}});
+  toast(anula?`Eliminado. Recibo N.º ${recNo(x.rec)} anulado`:x.rec?`Eliminado del recibo N.º ${recNo(x.rec)}`:'Movimiento eliminado',{label:'Deshacer',fn:()=>{if(fx&&fx.skip)fx.skip=fx.skip.filter(z=>z!==mo);db.movs.push(x);if(anula)db.settings.anul=(db.settings.anul||[]).filter(n=>n!==x.rec);save();render();toast('Movimiento restaurado')}});
   if(x.comp)setTimeout(()=>{if(!db.movs.some(m=>m.id===x.id))photos.del(x.id).catch(()=>{})},7000);
 }
 function sample(){

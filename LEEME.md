@@ -19,4 +19,4 @@ Enlace: https://misgastos-app.github.io/Alquileres/
 2. Después, el **dueño** abre el mismo enlace e inicia sesión con su cuenta: verá todo en modo consulta.
 
 ## Si después cambias la app
-En `sw.js` sube el número de versión (`alquileres-v8` → `alquileres-v9`…) para que los teléfonos reciban la actualización.
+En `sw.js` sube el número de versión (`alquileres-v9` → `alquileres-v10`…) para que los teléfonos reciban la actualización.
