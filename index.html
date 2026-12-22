@@ -123,7 +123,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}h1
 #toast.show{opacity:1;pointer-events:auto}#toast button{border:0;background:none;color:#5CC8BA;font-weight:800;padding:4px 2px}
 @media (prefers-reduced-motion:no-preference){.enter>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both}.enter>*:nth-child(2){animation-delay:.05s}.enter>*:nth-child(3){animation-delay:.1s}.enter>*:nth-child(4){animation-delay:.15s}.enter>*:nth-child(5){animation-delay:.2s}.enter .bar>div{animation:grow .9s .15s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}@keyframes grow{from{transform:scaleX(0)}}@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:translate(-50%,-46%)}}
-.ro [data-act="add-mov"],.ro [data-act="cobrar"],.ro [data-act="edit-room"],.ro [data-act="edit-fix"],.ro [data-act="fix-reg"],.ro [data-act="toggle-fix"],.ro [data-act="sample"],.ro [data-act="wipe"],.ro label[for="restore"],.ro [data-act="del-mov"],.ro [data-act="sig-redo"],.ro [data-act="sig-del"],.ro #sigedit,.ro label[for="compin"],.ro #comprm,.ro #sf .form-actions{display:none!important}
+.ro [data-act="entrega-new"],.ro [data-act="entrega-del"],.ro [data-act="liq-new"],.ro [data-act="add-mov"],.ro [data-act="cobrar"],.ro [data-act="edit-room"],.ro [data-act="edit-fix"],.ro [data-act="fix-reg"],.ro [data-act="toggle-fix"],.ro [data-act="sample"],.ro [data-act="wipe"],.ro label[for="restore"],.ro [data-act="del-mov"],.ro [data-act="sig-redo"],.ro [data-act="sig-del"],.ro #sigedit,.ro label[for="compin"],.ro #comprm,.ro #sf .form-actions{display:none!important}
 .ro #sf input,.ro #sf select,.ro form[data-setf]{pointer-events:none}.ro form[data-setf] input,.ro form[data-setf] select{opacity:.75}.ro .bnav{grid-template-columns:repeat(4,minmax(0,1fr))}
 .login{min-height:100vh;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 18px 24px}
 .login .card{max-width:420px;width:100%;padding:30px 26px;text-align:center}
@@ -176,10 +176,10 @@ const brand=(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-
 /* ---------- Datos ---------- */
 const KEY='alquileres_v2';
 const CAT_IN=['Renta','Depósito','Mora / recargo','Cargo adicional','Otro ingreso'];
-const CAT_OUT=['Luz','Agua','Internet','Limpieza','Reparación','Mantenimiento','Impuestos','Otro egreso'];
-const COLORS={'Luz':'#C9A227','Agua':'#3B6FD4','Internet':'#8B5CF6','Limpieza':'#2A9D8F','Reparación':'#E48A4F','Mantenimiento':'#D14D72','Impuestos':'#64748B','Otro egreso':'#A3400D','Renta':'#0B7A6C','Depósito':'#0F5F59','Mora / recargo':'#5B8C2A','Cargo adicional':'#B5470F','Otro ingreso':'#0F6B47'};
+const CAT_OUT=['Devolución de depósito','Luz','Agua','Internet','Limpieza','Reparación','Mantenimiento','Impuestos','Otro egreso'];
+const COLORS={'Luz':'#C9A227','Agua':'#3B6FD4','Internet':'#8B5CF6','Limpieza':'#2A9D8F','Reparación':'#E48A4F','Mantenimiento':'#D14D72','Impuestos':'#64748B','Otro egreso':'#A3400D','Renta':'#0B7A6C','Depósito':'#0F5F59','Mora / recargo':'#5B8C2A','Cargo adicional':'#B5470F','Devolución de depósito':'#0F5F59','Otro ingreso':'#0F6B47'};
 const catColor=c=>COLORS[c]||'#64748B';
-const blank=()=>({v:2,settings:{prop:'',adm:'',tel:'',mail:'',com:10,base:'in',arr:'Fernando Antonio Urrutia Martínez',dir:'Colonia Urbesa, pasaje C, #24, San Miguel',ciudad:'San Miguel',recNext:1,firma:'',anul:[]},rooms:[],movs:[],fixed:[]});
+const blank=()=>({v:2,settings:{prop:'',adm:'',tel:'',mail:'',com:10,base:'in',arr:'Fernando Antonio Urrutia Martínez',dir:'Colonia Urbesa, pasaje C, #24, San Miguel',ciudad:'San Miguel',recNext:1,firma:'',anul:[]},rooms:[],movs:[],fixed:[],entregas:[],liqs:[]});
 const REC_CATS=['Renta','Depósito','Mora / recargo','Cargo adicional'];
 const CARGOS=['Daños','Llaves','Limpieza','Recargo por atraso','Otro'];
 const PAGOS=['Efectivo','Transferencia','Depósito bancario','Cheque'];
@@ -232,7 +232,7 @@ function fromV1(o){
   Object.keys(o).filter(k=>k.startsWith('m-')).forEach(k=>((o[k]&&o[k].movs)||[]).forEach(x=>d.movs.push({id:x.id||uid(),f:x.f,t:x.t==='out'?'out':'in',cat:x.cat||'Otro ingreso',room:x.cuarto||'',monto:+x.monto||0,nota:x.nota||''})));
   return d;
 }
-const tidy=d=>{const b=blank();d=d||{};return{v:2,settings:{...b.settings,...(d.settings||{})},rooms:Array.isArray(d.rooms)?d.rooms:[],movs:Array.isArray(d.movs)?d.movs:[],fixed:Array.isArray(d.fixed)?d.fixed:[]}};
+const tidy=d=>{const b=blank();d=d||{};return{v:2,settings:{...b.settings,...(d.settings||{})},rooms:Array.isArray(d.rooms)?d.rooms:[],movs:Array.isArray(d.movs)?d.movs:[],fixed:Array.isArray(d.fixed)?d.fixed:[],entregas:Array.isArray(d.entregas)?d.entregas:[],liqs:Array.isArray(d.liqs)?d.liqs:[]}};
 let saving=Promise.resolve();
 function save(){const snap=JSON.parse(JSON.stringify(db));saving=saving.then(()=>store.save(snap)).catch(()=>toast('No se pudo guardar el último cambio'))}
 
@@ -260,6 +260,17 @@ function cobroBadge(c){
   if(c.days===null)return'<span class="badge">Pendiente</span>';
   if(c.days<0)return'<span class="badge bad">Atrasado</span>';if(c.days===0)return'<span class="badge bad">Vence hoy</span>';
   return`<span class="badge ${c.days<=3?'warn':''}">Vence en ${c.days} d</span>`;
+}
+
+/* ---------- Entregas al propietario ---------- */
+const FORMAS_ENT=['Efectivo','Transferencia','Depósito bancario'];
+function entInfo(m){
+  const ms=new Set();db.movs.forEach(x=>x.f&&ms.add(x.f.slice(0,7)));(db.entregas||[]).forEach(e=>ms.add(e.mes));
+  let anterior=0;[...ms].filter(x=>x<m).forEach(pm=>{anterior+=stats(pm).neto-(db.entregas||[]).filter(e=>e.mes===pm).reduce((a,e)=>a+e.monto,0)});
+  anterior=r2(anterior);const neto=stats(m).neto,ents=(db.entregas||[]).filter(e=>e.mes===m).sort((a,b)=>a.f.localeCompare(b.f));
+  const entregado=r2(ents.reduce((a,e)=>a+e.monto,0)),total=r2(neto+anterior),pendiente=r2(total-entregado);
+  const st=entregado>0&&pendiente<=0.004?{k:'ok',t:'Entregado'}:entregado>0?{k:'warn',t:'Entrega parcial'}:total>0?{k:'',t:'Por entregar'}:{k:'',t:'Sin saldo'};
+  return{neto,anterior,total,ents,entregado,pendiente,st};
 }
 
 /* ---------- Gastos fijos ---------- */
@@ -336,7 +347,7 @@ R.inicio=()=>{
   const cats=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1]);
   return topbar(hello,'Resumen de los alquileres del mes',true)+`
   <div class="grid g3" style="margin-bottom:16px">
-   <div class="card hero span2"><p class="lbl">Saldo a entregar al propietario</p><p class="big">${cnt(s.neto)}</p>
+   <div class="card hero span2"><p class="lbl">Saldo a entregar al propietario</p><p class="big">${cnt(s.neto)}</p>${(()=>{const e=entInfo(ui.month);return e.entregado>0||Math.abs(e.anterior)>0.004?`<p class="lbl" style="margin:-12px 0 16px;position:relative;z-index:1">${e.entregado>0?(e.pendiente<=0.004?'✓ Entregado al propietario':`Entregado ${fmt(e.entregado)} · faltan ${fmt(e.pendiente)}`):`Más ${fmt(e.anterior)} de meses anteriores`}</p>`:''})()}
     <div class="hero-tiles"><div class="hero-tile"><p class="lbl">${ic('down',14)} Ingresos cobrados</p><p>${cnt(s.tin)}</p></div><div class="hero-tile"><p class="lbl">${ic('up',14)} Egresos</p><p>${cnt(s.tout)}</p></div></div></div>
    <div class="grid" style="gap:16px">
     <div class="card kpi"><p class="lbl">Por cobrar</p><p class="val ${s.pend>0?'neg':''}">${cnt(s.pend)}</p><p class="hint">${s.esperado?`De ${fmt(s.esperado)} en rentas del mes`:'Agrega tus cuartos para ver lo pendiente'}</p></div>
@@ -389,10 +400,10 @@ R.fijos=()=>{
 R.cuartos=()=>{
   const s=stats(ui.month),occ=s.cobro.filter(c=>c.ocupado).length,tot=db.rooms.length;
   const card=c=>`<div class="card"><div class="card-h" style="margin-bottom:8px"><h2 class="ellip">${esc(c.nom)}</h2>${cobroBadge(c)}</div>
-   <p class="xs muted">${c.ocupado?'Inquilino':'Estado'}</p><p class="b ellip" style="margin-top:2px">${c.ocupado?esc(c.inq):'Desocupado'}</p>
+   <p class="xs muted">${c.ocupado?'Inquilino'+(c.ingreso?' desde hace '+mesesDesde(c.ingreso):''):'Estado'}</p><p class="b ellip" style="margin-top:2px">${c.ocupado?esc(c.inq):'Desocupado'}</p>
    <p style="font-size:24px;font-weight:800;margin-top:12px" class="nw">${fmt(c.renta)} <span class="muted small" style="font-weight:500">al mes</span></p>
    ${c.ocupado?`<div class="bar" style="margin:12px 0 8px"><div style="width:${c.renta?Math.min(c.pagado/c.renta,1)*100:0}%;background:var(--good)"></div></div><p class="xs muted">Cobrado ${fmt(c.pagado)} en ${monthName(ui.month).toLowerCase()} · paga el día ${c.dia||1}</p>`:''}
-   <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">${c.debe>0.004?`<button class="btn btn-pri btn-sm" data-act="cobrar" data-id="${esc(c.id)}">${ic('cash',16)}Cobrar</button>`:c.ocupado?`<button class="btn btn-sm" data-act="cobrar" data-id="${esc(c.id)}">${ic('plus',16)}Otro cobro</button>`:''}<button class="btn btn-sm" data-act="edit-room" data-id="${esc(c.id)}">Editar</button></div></div>`;
+   <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">${c.debe>0.004?`<button class="btn btn-pri btn-sm" data-act="cobrar" data-id="${esc(c.id)}">${ic('cash',16)}Cobrar</button>`:c.ocupado?`<button class="btn btn-sm" data-act="cobrar" data-id="${esc(c.id)}">${ic('plus',16)}Otro cobro</button>`:''}<button class="btn btn-sm" data-act="ficha" data-id="${esc(c.id)}">${ic('user',16)}Ficha</button><button class="btn btn-sm" data-act="edit-room" data-id="${esc(c.id)}">Editar</button></div></div>`;
   return topbar('Cuartos','Inquilinos, rentas y estado de pago',true,`<button class="btn btn-pri" data-act="edit-room">${ic('plus',18)}Nuevo cuarto</button>`)+`
   <div class="grid g3" style="margin-bottom:16px"><div class="card kpi"><p class="lbl">Ocupados</p><p class="val">${occ} de ${tot}</p><p class="hint">${tot?Math.round(occ/tot*100)+'% de ocupación':'Sin cuartos'}</p></div><div class="card kpi"><p class="lbl">Rentas del mes</p><p class="val">${fmt(s.esperado)}</p></div><div class="card kpi"><p class="lbl">Por cobrar</p><p class="val ${s.pend>0?'neg':'pos'}">${fmt(s.pend)}</p></div></div>
   ${tot?`<div class="grid g3">${s.cobro.map(card).join('')}</div>`:`<div class="card empty"><b>Agrega tu primer cuarto</b>Con el nombre, el inquilino, la renta y el día de pago.<div class="row" style="justify-content:center;margin-top:14px;flex-wrap:wrap;gap:8px"><button class="btn btn-pri btn-sm" data-act="edit-room">${ic('plus',16)}Agregar cuarto</button><button class="btn btn-sm" data-act="sample">Ver con datos de ejemplo</button></div></div>`}`;
@@ -405,6 +416,12 @@ R.estado=()=>{
    <div class="card" style="padding:14px"><img id="stimg" class="stimg" alt="Estado de cuenta de ${esc(monthName(ui.month))}" style="min-height:300px"></div>
    <div class="grid" style="gap:16px;align-content:start">
     <div class="card hero"><p class="lbl">Saldo a entregar · ${esc(monthName(ui.month))}</p><p class="big" style="margin-bottom:6px">${cnt(s.neto)}</p><p class="lbl">${esc(db.settings.prop||'Propietario sin nombre')}</p></div>
+    ${(()=>{const e=entInfo(ui.month),r_=(a,b,c)=>`<div class="row between small" style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="muted">${a}</span><b class="nw ${c||''}">${b}</b></div>`;
+     return`<div class="card"><div class="card-h"><h2>${ic('cash',18)} Entrega al propietario</h2><span class="badge ${e.st.k}">${e.st.t}</span></div>
+      ${r_('Saldo del mes',fmt(e.neto))}${Math.abs(e.anterior)>0.004?r_(e.anterior>0?'Pendiente de meses anteriores':'Entregado de más antes',fmt(e.anterior)):''}${r_('Total a entregar',fmt(e.total))}
+      ${e.ents.map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);gap:10px"><span class="chip" style="width:34px;height:34px;background:var(--good-soft);color:var(--good)">${ic('check',16)}</span><span class="grow"><p class="small b">${dateLabel(x.f)} · ${esc(x.forma)}</p>${x.nota?`<p class="xs muted ellip">${esc(x.nota)}</p>`:''}</span>${x.comp?`<button class="icon-btn" data-act="view-comp" data-id="${esc(x.id)}" aria-label="Ver comprobante">${ic('file',18)}</button>`:''}<b class="nw pos">${fmt(x.monto)}</b><button class="icon-btn" data-act="entrega-del" data-id="${esc(x.id)}" aria-label="Eliminar entrega">${ic('x',16)}</button></div>`).join('')}
+      ${r_(e.pendiente>=0?'Pendiente por entregar':'Entregado de más',fmt(Math.abs(e.pendiente)),e.pendiente>0.004?'neg':'pos')}
+      <button class="btn btn-pri" style="width:100%;margin-top:14px" data-act="entrega-new">${ic('plus',18)}Registrar entrega</button></div>`})()}
     <div class="card"><div class="card-h"><h2>${ic('send',18)} Enviar</h2></div>
      <div class="grid" style="gap:10px">
       <button class="btn btn-pri" id="stshare" data-act="st-share" hidden>${ic('send',18)}Compartir imagen (WhatsApp, correo…)</button>
@@ -475,6 +492,8 @@ function textoEstado(s){
   L.push('Total ingresos: '+fmt(s.tin),'','*Egresos*');s.outs.slice().sort((a,b)=>a.f.localeCompare(b.f)).forEach(x=>L.push(`• ${ddmm(x.f)} ${x.cat} – ${roomName(x.room)}${x.nota?' ('+x.nota+')':''}: ${fmt(x.monto)}`));if(!s.outs.length)L.push('• Sin egresos');
   L.push('Total egresos: '+fmt(s.tout),'','Comisión de administración ('+s.pc+'%): '+fmt(s.com),'*SALDO A ENTREGAR: '+fmt(s.neto)+'*');
   const p=s.cobro.filter(c=>c.debe>0);if(p.length){L.push('','*Pendientes de cobro*');p.forEach(c=>L.push(`• ${c.nom}${c.inq?' ('+c.inq+')':''}: ${fmt(c.debe)}`))}
+  const e=entInfo(ui.month);if(Math.abs(e.anterior)>0.004||e.ents.length){L.push('','*Entregas al propietario*');if(Math.abs(e.anterior)>0.004)L.push('Saldo de meses anteriores: '+fmt(e.anterior));L.push('Total a entregar: '+fmt(e.total));
+    e.ents.forEach(x=>L.push(`• ${ddmm(x.f)} ${x.forma}${x.nota?' ('+x.nota+')':''}: ${fmt(x.monto)}`));L.push(e.pendiente>0.004?'*Pendiente por entregar: '+fmt(e.pendiente)+'*':'*Entregado completo*')}
   return L.join('\n');
 }
 
@@ -484,7 +503,7 @@ function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);els
 function statementCanvas(m){
   const s=stats(m),st=db.settings,W=1080,P=64,F='Inter, -apple-system, "Helvetica Neue", Arial, sans-serif';
   const ins=s.ins.slice().sort((a,b)=>a.f.localeCompare(b.f)),outs=s.outs.slice().sort((a,b)=>a.f.localeCompare(b.f)),pend=s.cobro.filter(c=>c.debe>0);
-  const H=300+2*134+40+(110+Math.max(ins.length,1)*48+60)+(110+Math.max(outs.length,1)*48+60)+(pend.length?110+pend.length*48+20:0)+150;
+  const ei=entInfo(m),H=300+2*134+40+(110+Math.max(ins.length,1)*48+60)+(110+Math.max(outs.length,1)*48+60)+(pend.length?110+pend.length*48+20:0)+150+(ei.ents.length||Math.abs(ei.anterior)>0.004?170+(ei.ents.length+3)*48:0);
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#F3F5F7';g.fillRect(0,0,W,H);
   g.fillStyle='#0B1F33';g.fillRect(0,0,W,260);g.lineWidth=52;g.strokeStyle='rgba(63,184,169,.12)';g.beginPath();g.arc(W-60,40,170,0,Math.PI*2);g.stroke();
@@ -511,7 +530,12 @@ function statementCanvas(m){
   // saldo final
   y+=10;g.fillStyle='#0B1F33';rr(g,P,y,W-P*2,110,20);g.fill();g.fillStyle='#B9C7D6';g.font=`500 22px ${F}`;g.fillText('Saldo a entregar al propietario',P+28,y+46);g.fillStyle='#fff';g.font=`800 40px ${F}`;g.fillText(fmt(s.neto),P+28,y+92);
   g.fillStyle='#3FB8A9';g.font=`500 18px ${F}`;g.textAlign='right';g.fillText(`Ingresos ${fmt(s.tin)} − egresos ${fmt(s.tout)} − comisión ${fmt(s.com)}`,W-P-28,y+92);g.textAlign='left';
-  y+=150;g.fillStyle='#5B6472';g.font=`500 17px ${F}`;g.fillText(`Generado el ${new Date().toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})} con Control de Alquileres.`,P,y);
+  y+=150;
+  if(ei.ents.length||Math.abs(ei.anterior)>0.004){g.fillStyle='#14181F';g.font=`700 28px ${F}`;g.fillText('Entregas al propietario',P,y+30);y+=62;let i_=0;
+    if(Math.abs(ei.anterior)>0.004)line(i_++,'','Saldo de meses anteriores',fmt(ei.anterior),'#14181F');line(i_++,'','Total a entregar',fmt(ei.total),'#14181F');
+    ei.ents.forEach(x=>line(i_++,ddmm(x.f),`Entregado · ${x.forma}${x.nota?' · '+x.nota:''}`,'−'+fmt(x.monto),'#0B7A6C'));
+    total(ei.pendiente>0.004?'Pendiente por entregar':'Entregado completo',fmt(Math.max(0,ei.pendiente)),ei.pendiente>0.004?'#B42318':'#0B7A6C');y+=10}
+  y+=40;g.fillStyle='#5B6472';g.font=`500 17px ${F}`;g.fillText(`Generado el ${new Date().toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})} con Control de Alquileres.`,P,y);
   return c;
 }
 let stmt=null;
@@ -598,34 +622,61 @@ function receiptCanvas(x){
   y+=100;const out=document.createElement('canvas');out.width=W;out.height=y+12;const o=out.getContext('2d');o.drawImage(c,0,0);o.fillStyle='#3FB8A9';o.fillRect(0,y,W,12);
   return out;
 }
+function liqCanvas(q){
+  const st=db.settings,W=920,P=40,F='Inter, -apple-system, "Helvetica Neue", Arial, sans-serif';
+  const c=document.createElement('canvas');c.width=W;c.height=2600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,2600);
+  g.fillStyle='#0B1F33';g.fillRect(0,0,W,150);g.fillStyle='#fff';g.font=`700 36px ${F}`;g.fillText('Liquidación de salida',P,70);
+  g.fillStyle='#B9C7D6';g.font=`500 22px ${F}`;g.fillText(fitText(g,st.dir||'',W-P*2-170),P,108);
+  g.textAlign='right';g.font=`500 20px ${F}`;g.fillText('N.º',W-P,58);g.fillStyle='#3FB8A9';g.font=`700 38px ${F}`;g.fillText(recNo(q.rec),W-P,100);g.textAlign='left';
+  let y=200;g.fillStyle='#5B6472';g.font=`500 22px ${F}`;g.fillText(`${st.ciudad?st.ciudad+', ':''}${fechaLarga(q.salida)}`,P,y);y+=50;
+  y=q.devolver>0?richWrap(g,[['Yo, '],[q.inq,1],[', recibo la cantidad de '],[letras(q.devolver).toLowerCase(),1],[`, en concepto de devolución del depósito de garantía del ${q.nom}, según el detalle siguiente.`]],P,y,W-P*2,38,F)
+    :richWrap(g,[['Se hace constar que '],[q.inq,1],[` entrega el ${q.nom} y que el depósito de garantía se aplica según el detalle siguiente${q.debe>0?', quedando un saldo a su cargo':''}.`]],P,y,W-P*2,38,F);
+  y+=30;const row=(a,b,col,bold)=>{g.fillStyle='#E4E7EB';g.fillRect(P,y,W-P*2,1.5);g.fillStyle='#5B6472';g.font=`500 24px ${F}`;g.fillText(fitText(g,a,W-P*2-260),P,y+36);
+    g.fillStyle=col||'#14181F';g.font=`${bold?700:500} 24px ${F}`;g.textAlign='right';g.fillText(fitText(g,b,W-P*2-240),W-P,y+36);g.textAlign='left';y+=54};
+  row('Arrendatario',q.inq);row('Cuarto',q.nom);if(q.ingreso)row('Fecha de ingreso',fechaLarga(q.ingreso));row('Fecha de salida',fechaLarga(q.salida));
+  y+=10;g.fillStyle='#5B6472';g.font=`700 18px ${F}`;g.fillText('DETALLE',P,y+22);y+=34;
+  row('Depósito en garantía','+'+fmt(q.deposito),'#0B7A6C',true);q.items.forEach(it=>row(it.label,'−'+fmt(it.monto),'#B42318',true));
+  if(q.devolver>0)row('Forma de devolución',q.forma||'Efectivo');
+  y+=14;g.fillStyle='#0B1F33';rr(g,P,y,W-P*2,96,20);g.fill();g.fillStyle='#B9C7D6';g.font=`500 24px ${F}`;g.fillText(q.debe>0?'Saldo a cargo del inquilino':'Total a devolver',P+28,y+58);
+  g.fillStyle='#fff';g.font=`700 44px ${F}`;g.textAlign='right';g.fillText(fmt(q.debe>0?q.debe:q.devolver),W-P-28,y+64);
+  y+=96+36;g.fillStyle='#0B7A6C';g.font=`500 22px ${F}`;g.fillText(letras(q.debe>0?q.debe:q.devolver),W-P,y);g.textAlign='left';
+  y+=40;const cw=(W-P*2-40)/2,sh=110;
+  if(st.firma&&sigImg&&sigImg.complete&&sigImg.naturalWidth){const k=Math.min((cw-20)/sigImg.naturalWidth,(sh-6)/sigImg.naturalHeight),w=sigImg.naturalWidth*k,h=sigImg.naturalHeight*k;g.drawImage(sigImg,P+(cw-w)/2,y+sh-h,w,h)}
+  y+=sh+4;g.fillStyle='#14181F';g.fillRect(P,y,cw,2);g.fillRect(P+cw+40,y,cw,2);g.textAlign='center';g.font=`500 22px ${F}`;g.fillText(fitText(g,st.arr||'Arrendador',cw),P+cw/2,y+34);g.fillText(fitText(g,q.inq,cw),P+cw+40+cw/2,y+34);
+  g.fillStyle='#5B6472';g.font=`500 20px ${F}`;g.fillText('Arrendador',P+cw/2,y+62);g.fillText('Arrendatario',P+cw+40+cw/2,y+62);g.textAlign='left';
+  y+=100;const out=document.createElement('canvas');out.width=W;out.height=y+12;const o=out.getContext('2d');o.drawImage(c,0,0);o.fillStyle='#3FB8A9';o.fillRect(0,y,W,12);return out;
+}
+async function liqSheet(id){const q=(db.liqs||[]).find(x=>x.id===id);if(!q)return;try{await document.fonts.ready}catch(e){}if(sigImg&&!sigImg.complete)await new Promise(r=>{sigImg.onload=sigImg.onerror=r});
+  const first=q.inq.split(' ')[0];docSheet({c:liqCanvas(q),title:`Liquidación N.º ${recNo(q.rec)}`,name:`Liquidacion ${recNo(q.rec)} - ${q.inq}`,first,tel:(q.tel||'').replace(/\D/g,''),
+    msg:`Hola ${first}, le comparto la liquidación de salida del ${q.nom}: ${q.debe>0?'saldo a su cargo '+fmt(q.debe):'devolución de depósito '+fmt(q.devolver)}. ¡Gracias!`})}
 let sigImg=null;function loadSig(){sigImg=null;if(db.settings.firma){sigImg=new Image();sigImg.src=db.settings.firma}}
 let rcp=null;
 async function receiptSheet(id){
   const x=db.movs.find(m=>m.id===id);if(!x)return;if(!x.rec){if(role==='owner'){toast('Este cobro aún no tiene recibo');return}assignRec(x);save()}
   try{await document.fonts.ready}catch(e){}if(sigImg&&!sigImg.complete)await new Promise(r=>{sigImg.onload=sigImg.onerror=r});
-  const c=receiptCanvas(x),i=recInfo(x),first=i.inq.split(' ')[0];
-  const name=`Recibo ${recNo(x.rec)} - ${i.inq}`.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim();
-  const tel=i.tel.length===8?'503'+i.tel:i.tel;
-  const msg=`Hola ${first}, le comparto el recibo N.º ${recNo(x.rec)} por ${fmt(i.total)} en concepto de ${i.conc}. ¡Gracias!`;
-  rcp={c,name,png:null,pdf:null,x,i,tel,msg};
-  sheet(`Recibo N.º ${recNo(x.rec)}`,`<img src="${c.toDataURL('image/png')}" alt="Recibo ${recNo(x.rec)} de ${esc(i.inq)}" class="stimg" style="margin-bottom:14px">
+  const c=receiptCanvas(x),i=recInfo(x),first=i.inq.split(' ')[0],cp=i.items.find(m=>m.comp);
+  docSheet({c,title:`Recibo N.º ${recNo(x.rec)}`,name:`Recibo ${recNo(x.rec)} - ${i.inq}`,first,tel:i.tel,
+    msg:`Hola ${first}, le comparto el recibo N.º ${recNo(x.rec)} por ${fmt(i.total)} en concepto de ${i.conc}. ¡Gracias!`,
+    extra:cp?`<button type="button" class="btn" data-act="view-comp" data-id="${esc(cp.id)}">${ic('file',18)}Ver comprobante de pago</button>`:''});
+}
+async function docSheet(o){
+  const c=o.c,first=o.first||'',name=o.name.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim(),tel=o.tel&&o.tel.length===8?'503'+o.tel:(o.tel||'');
+  rcp={c,name,png:null,pdf:null,tel,msg:o.msg};
+  sheet(esc(o.title),`<img src="${c.toDataURL('image/png')}" alt="${esc(o.title)}" class="stimg" style="margin-bottom:14px">
    <div class="grid" style="gap:10px">
     <button type="button" class="btn btn-wa" id="rcshare" data-act="rc-share">${ic('send',18)}<span id="rcsl">Preparando PDF…</span></button>
     <div class="two"><button type="button" class="btn" data-act="rc-pdf">${ic('dl',18)}Descargar PDF</button><button type="button" class="btn" data-act="rc-png">${ic('dl',18)}Descargar imagen</button></div>
-    ${i.items.find(m=>m.comp)?`<button type="button" class="btn" data-act="view-comp" data-id="${esc(i.items.find(m=>m.comp).id)}">${ic('file',18)}Ver comprobante de pago</button>`:''}
-    <a class="btn btn-sm" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="justify-self:center;border:0;background:none;color:var(--muted)">${ic('chat',16)}Solo enviar mensaje de texto</a>
+    ${o.extra||''}
+    <a class="btn btn-sm" href="https://wa.me/${tel}?text=${encodeURIComponent(o.msg)}" target="_blank" rel="noopener" style="justify-self:center;border:0;background:none;color:var(--muted)">${ic('chat',16)}Solo enviar mensaje de texto</a>
    </div>
-   <p class="xs muted" id="rchint" style="margin-top:8px;line-height:1.5">${tel?'':'Este cuarto no tiene el WhatsApp del inquilino. Agrégalo en Cuartos → Editar. '}${db.settings.firma?'':'Aún no hay firma del arrendador: agrégala en Ajustes.'}</p>`,()=>{});
-  // Prepara la imagen y el PDF de una vez, para que el botón comparta al instante
+   <p class="xs muted" id="rchint" style="margin-top:8px;line-height:1.5">${tel?'':'Este inquilino no tiene WhatsApp registrado. '}${db.settings.firma?'':'Aún no hay firma del arrendador: agrégala en Ajustes.'}</p>`,()=>{});
   c.toBlob(b=>{if(b&&rcp&&rcp.c===c)rcp.png=new File([b],name+'.png',{type:'image/png'})},'image/png');
   const lbl=document.getElementById('rcsl'),hint=document.getElementById('rchint'),files=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
   try{const blob=await makePdf(c);if(!rcp||rcp.c!==c)return;rcp.pdf=new File([blob],name+'.pdf',{type:'application/pdf'})}catch(e){}
   if(!rcp||rcp.c!==c||!lbl)return;
   rcp.mode=rcp.pdf&&files(rcp.pdf)?'share-pdf':!rcp.pdf&&rcp.png&&files(rcp.png)?'share-png':'chat';
-  lbl.textContent=rcp.mode==='share-png'?`Enviar recibo a ${first} (imagen)`:`Enviar PDF a ${first} por WhatsApp`;
-  const tip=rcp.mode==='share-pdf'?`Toca el botón verde, elige WhatsApp y luego a ${first}. Después de la primera vez, ${first} aparecerá en la fila de sugerencias.`
-    :rcp.mode==='share-png'?'Sin internet no se pudo crear el PDF; se enviará como imagen.'
-    :`Se descargará el PDF y se abrirá el chat de ${first}; adjúntalo con el clip 📎.`;
+  lbl.textContent=rcp.mode==='share-png'?`Enviar a ${first} (imagen)`:`Enviar PDF a ${first} por WhatsApp`;
+  const tip=rcp.mode==='share-pdf'?`Toca el botón verde, elige WhatsApp y luego a ${first}.`:rcp.mode==='share-png'?'Sin internet no se pudo crear el PDF; se enviará como imagen.':`Se descargará el PDF y se abrirá el chat de ${first}; adjúntalo con el clip 📎.`;
   hint.textContent=tip+(hint.textContent?' '+hint.textContent:'');
 }
 async function makePdf(c){
@@ -868,14 +919,90 @@ function cobrarForm(id){
   f.querySelector('#c_r').onchange=e=>{const c=ds.find(z=>z.id===e.target.value);if(c){f.querySelector('#c_ren').value=c.debe||'';total()}};
   total();compInit(null);
 }
+function tenantPays(r){
+  return db.movs.filter(m=>m.room===r.id&&m.t==='in'&&(m.inq?m.inq===r.inq:(!r.ingreso||m.f>=r.ingreso)));
+}
+function depositoDe(r){return r2(tenantPays(r).filter(m=>m.cat==='Depósito').reduce((a,m)=>a+m.monto,0))}
+function mesesDesde(f){if(!f)return'';const[a,b,c]=f.split('-').map(Number),n=new Date();let m=(n.getFullYear()-a)*12+(n.getMonth()+1-b);if(n.getDate()<c)m--;return m<1?'menos de un mes':m===1?'1 mes':m+' meses'}
+function fichaSheet(id){
+  const r=db.rooms.find(x=>x.id===id);if(!r)return;const c=stats(ui.month).cobro.find(z=>z.id===id)||{debe:0},ocup=!!(r.inq||'').trim();
+  const pays=ocup?tenantPays(r):[],dep=ocup?depositoDe(r):0,grp={};pays.forEach(m=>{const k=m.rec?'r'+m.rec:m.id;(grp[k]=grp[k]||[]).push(m)});
+  const gl=Object.values(grp).sort((a,b)=>b[0].f.localeCompare(a[0].f));
+  const kv=(a,b)=>`<div class="row between small" style="padding:8px 0;border-bottom:1px solid var(--line);gap:12px"><span class="muted">${a}</span><span class="b" style="text-align:right">${b}</span></div>`;
+  const tel=(r.tel||'').replace(/\D/g,''),telF=tel.length===8?'503'+tel:tel;
+  sheet(`${esc(r.nom)}`,`${ocup?`
+   <div class="row" style="gap:12px;margin-bottom:12px"><span class="chip" style="width:48px;height:48px;border-radius:50%;background:var(--pri-soft);color:var(--pri);font-size:18px">${esc(r.inq.trim().split(/\s+/).map(w=>w.charAt(0)).slice(0,2).join('').toUpperCase()||'?')}</span><span class="grow"><p class="b">${esc(r.inq)}</p><p class="xs muted">${r.ingreso?'Inquilino desde hace '+mesesDesde(r.ingreso):'Fecha de ingreso sin registrar'}</p></span>${telF?`<a class="icon-btn" href="https://wa.me/${telF}" target="_blank" rel="noopener" aria-label="Abrir WhatsApp" style="color:#1FA855">${ic('chat',20)}</a>`:''}</div>
+   ${kv('Fecha de ingreso',r.ingreso?fechaLarga(r.ingreso):'—')}${kv('WhatsApp',tel?esc(r.tel):'—')}${kv('Renta mensual',fmt(r.renta)+' · día '+(r.dia||1))}
+   ${kv('Depósito en garantía',dep>0?`<span class="pos">${fmt(dep)}</span>`:'<span class="muted">No registrado</span>')}${kv('Pendiente en '+monthName(ui.month).toLowerCase(),c.debe>0?`<span class="neg">${fmt(c.debe)}</span>`:'<span class="pos">Al día</span>')}
+   <div class="two" style="margin:14px 0 18px"><button type="button" class="btn" data-act="edit-room" data-id="${esc(r.id)}">Editar datos</button><button type="button" class="btn btn-danger" data-act="liq-new" data-id="${esc(r.id)}">Liquidación de salida</button></div>
+   <p class="small b" style="margin-bottom:4px">Historial de pagos</p>
+   ${gl.length?`<div class="list">${gl.map(g=>{const t=r2(g.reduce((a,m)=>a+m.monto,0));return`<div class="item"><span class="grow"><p class="small b">${dateLabel(g[0].f)}</p><p class="xs muted ellip">${g[0].rec?'Recibo N.º '+recNo(g[0].rec)+' · ':''}${esc([...new Set(g.map(m=>m.cat==='Cargo adicional'&&m.nota?m.nota:m.cat))].join(', '))}</p></span><b class="nw pos small">${fmt(t)}</b>${g[0].rec?`<button class="btn btn-sm" data-act="recibo" data-id="${esc(g[0].id)}">Recibo</button>`:''}</div>`}).join('')}</div>`:'<p class="xs muted">Aún no hay pagos registrados de este inquilino.</p>'}`
+   :`<div class="empty" style="padding:16px"><b>Cuarto desocupado</b>Para registrar un nuevo inquilino toca “Editar datos”.<br><button type="button" class="btn btn-pri btn-sm" style="margin-top:12px" data-act="edit-room" data-id="${esc(r.id)}">Editar datos</button></div>`}
+   ${(r.hist||[]).length?`<p class="small b" style="margin:18px 0 4px">Inquilinos anteriores</p><div class="list">${r.hist.slice().reverse().map(h=>`<div class="item"><span class="grow"><p class="small b">${esc(h.inq)}</p><p class="xs muted">${h.ingreso?ddmm(h.ingreso)+'/'+h.ingreso.slice(0,4):'¿?'} → ${h.salida?ddmm(h.salida)+'/'+h.salida.slice(0,4):''}</p></span>${h.liq?`<button class="btn btn-sm" data-act="liq-view" data-id="${esc(h.liq)}">Liquidación</button>`:''}</div>`).join('')}</div>`:''}`,()=>{});
+}
+function liqForm(id){
+  const r=db.rooms.find(x=>x.id===id);if(!r||!r.inq){toast('Este cuarto no tiene inquilino');return}
+  const dep=depositoDe(r),c=stats(ui.month).cobro.find(z=>z.id===id)||{debe:0};
+  const inp=(i,v,ph)=>`<input id="${i}" type="number" inputmode="decimal" step="0.01" min="0" value="${v}" placeholder="${ph||'0.00'}">`;
+  const f=sheet(`Liquidación de salida`,`<p class="small muted" style="margin:-6px 0 14px">${esc(r.inq)} · ${esc(r.nom)}</p>
+   <div class="two"><div class="fld"><label for="q_f">Fecha de salida</label><input id="q_f" type="date" value="${today()}"></div><div class="fld"><label for="q_dep">Depósito en garantía</label>${inp('q_dep',dep||'')}</div></div>
+   <div class="fld"><label for="q_ren">Renta pendiente a descontar</label>${inp('q_ren',c.debe||'')}</div>
+   <div class="fld" style="margin-bottom:8px"><label>Otros descuentos (daños, limpieza, servicios…)</label><div id="descs" class="grid" style="gap:8px"></div>
+    <button type="button" class="btn btn-sm" id="adddesc" style="justify-self:start;margin-top:4px">${ic('plus',16)}Agregar descuento</button></div>
+   <div style="background:var(--pri-soft);border-radius:12px;padding:12px 14px;margin:6px 0 14px"><div class="row between small"><span>Total de descuentos</span><b id="q_tdesc">$0.00</b></div><div class="row between" style="margin-top:6px"><span class="b" id="q_lbl">A devolver al inquilino</span><b id="q_res" style="font-size:20px">$0.00</b></div></div>
+   <div class="fld" id="q_fw"><label for="q_forma">Forma de devolución</label><select id="q_forma">${FORMAS_ENT.map(o=>`<option>${o}</option>`).join('')}</select></div>
+   <p class="xs muted" style="margin:-4px 0 14px">Al confirmar: se registra la devolución como egreso, la renta pendiente se cubre con el depósito y el cuarto queda desocupado. El inquilino pasa al historial del cuarto.</p>
+   <div class="form-actions"><button class="btn btn-pri">${ic('check',18)}Confirmar y ver documento</button></div>`,()=>{
+    const depo=num(f.querySelector('#q_dep').value),ren=num(f.querySelector('#q_ren').value),sal=f.querySelector('#q_f').value||today(),items=[];let bad=false;
+    if(ren>0)items.push({label:'Renta pendiente',monto:ren});
+    f.querySelectorAll('.cargo').forEach(x=>{const t=x.querySelector('select').value,de=x.querySelector('.cd').value.trim(),m=num(x.querySelector('.cm').value);if(m<=0){if(de)bad=true;return}items.push({label:t==='Otro'?(de||'Otro descuento'):t+(de?': '+de:''),monto:m})});
+    if(bad){toast('Escribe el monto de cada descuento');return false}
+    const desc=r2(items.reduce((a,x)=>a+x.monto,0)),devolver=r2(Math.max(0,depo-desc)),debe=r2(Math.max(0,desc-depo)),forma=f.querySelector('#q_forma').value;
+    const rec=Math.max(1,parseInt(db.settings.recNext)||1);db.settings.recNext=rec+1;
+    const q={id:uid(),rec,room:r.id,nom:r.nom,inq:r.inq,tel:r.tel||'',ingreso:r.ingreso||'',salida:sal,deposito:depo,items,devolver,debe,forma};
+    db.liqs=db.liqs||[];db.liqs.push(q);
+    const cub=r2(Math.min(ren,depo));
+    if(cub>0){db.movs.push({id:uid(),t:'in',cat:'Renta',room:r.id,monto:cub,f:sal,nota:'Cubierto con depósito',pago:'Depósito en garantía',inq:r.inq,liq:q.id});
+      db.movs.push({id:uid(),t:'out',cat:'Devolución de depósito',room:r.id,monto:cub,f:sal,nota:'Depósito aplicado a renta · '+r.inq,pago:'Depósito en garantía',liq:q.id})}
+    if(devolver>0)db.movs.push({id:uid(),t:'out',cat:'Devolución de depósito',room:r.id,monto:devolver,f:sal,nota:'Devolución a '+r.inq,pago:forma,liq:q.id});
+    r.hist=r.hist||[];r.hist.push({inq:r.inq,tel:r.tel||'',ingreso:r.ingreso||'',salida:sal,deposito:depo,liq:q.id});r.inq='';r.tel='';r.ingreso='';
+    commit('Liquidación registrada. El cuarto quedó desocupado');setTimeout(()=>liqSheet(q.id),250);
+  });
+  const calc=()=>{const depo=num(f.querySelector('#q_dep').value);let d=num(f.querySelector('#q_ren').value);f.querySelectorAll('.cargo .cm').forEach(i=>d+=num(i.value));d=r2(d);
+    f.querySelector('#q_tdesc').textContent=fmt(d);const res=r2(depo-d);f.querySelector('#q_lbl').textContent=res>=0?'A devolver al inquilino':'El inquilino debe pagar';
+    f.querySelector('#q_res').textContent=fmt(Math.abs(res));f.querySelector('#q_res').className=res<0?'neg':'';f.querySelector('#q_fw').style.display=res>0?'':'none'};
+  const add=()=>{const d=document.createElement('div');d.className='cargo';d.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px';
+    d.innerHTML=`<select aria-label="Tipo de descuento" style="height:42px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);font-size:15px">${['Daños','Limpieza','Llaves','Servicios pendientes','Otro'].map(o=>`<option>${o}</option>`).join('')}</select>
+     <input class="cm" type="number" inputmode="decimal" step="0.01" min="0" placeholder="$0.00" aria-label="Monto" style="height:42px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);font-size:16px">
+     <button type="button" class="icon-btn" aria-label="Quitar">${ic('x',18)}</button>
+     <input class="cd" maxlength="60" placeholder="Detalle (ej. pintura de la pared)" aria-label="Detalle" style="grid-column:1/-1;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px">`;
+    d.querySelector('.icon-btn').onclick=()=>{d.remove();calc()};d.querySelector('.cm').oninput=calc;f.querySelector('#descs').appendChild(d)};
+  f.querySelector('#adddesc').onclick=add;['#q_dep','#q_ren'].forEach(k=>f.querySelector(k).oninput=calc);calc();
+}
+function entregaForm(){
+  const e=entInfo(ui.month);
+  sheet('Registrar entrega al propietario',`<p class="small muted" style="margin:-6px 0 14px">${esc(db.settings.prop||'Propietario')} · ${esc(monthName(ui.month))}</p>
+   ${money('monto','Monto entregado',e.pendiente>0?e.pendiente:'',1)}
+   <div class="two"><div class="fld"><label for="e_f">Fecha</label><input id="e_f" name="f" type="date" required value="${ui.month===thisMonth()?today():defDate(ui.month)}"></div><div class="fld"><label for="e_fo">Forma</label><select id="e_fo" name="forma">${FORMAS_ENT.map(o=>`<option>${o}</option>`).join('')}</select></div></div>
+   <div class="fld"><label for="e_n">Nota (opcional)</label><input id="e_n" name="nota" maxlength="60" placeholder="Ej. entregado en persona, N.º de transferencia"></div>
+   ${compField()}
+   <div class="form-actions"><button class="btn btn-pri">${ic('check',18)}Guardar entrega</button></div>`,d=>{
+    const a=num(d.monto);if(a<=0){toast('Escribe el monto entregado');return false}
+    const x={id:uid(),mes:ui.month,f:d.f||today(),monto:a,forma:d.forma,nota:(d.nota||'').trim()};db.entregas=db.entregas||[];db.entregas.push(x);
+    compCommit(x).then(()=>{save();render()});const left=r2(e.pendiente-a);commit(left>0.004?`Entrega guardada. Faltan ${fmt(left)}`:'Entrega guardada. Mes liquidado ✓');
+  });
+  compInit(null);
+}
 function roomForm(id){
   const r=db.rooms.find(x=>x.id===id);
   sheet(r?'Editar cuarto':'Nuevo cuarto',`<div class="fld"><label for="r_n">Nombre del cuarto</label><input id="r_n" name="nom" required maxlength="30" value="${esc(r?r.nom:'')}" placeholder="Ej. Cuarto 1"></div>
    <div class="fld"><label for="r_i">Inquilino</label><input id="r_i" name="inq" maxlength="40" value="${esc(r?r.inq:'')}" placeholder="Déjalo vacío si está desocupado"></div>
-   <div class="fld"><label for="r_t">WhatsApp del inquilino</label><input id="r_t" name="tel" inputmode="tel" maxlength="20" value="${esc(r&&r.tel||'')}" placeholder="7000 0000"></div>
+   <div class="two"><div class="fld"><label for="r_t">WhatsApp del inquilino</label><input id="r_t" name="tel" inputmode="tel" maxlength="20" value="${esc(r&&r.tel||'')}" placeholder="7000 0000"></div><div class="fld"><label for="r_g">Fecha de ingreso</label><input id="r_g" name="ingreso" type="date" value="${r&&r.ingreso||''}"></div></div>
    <div class="two">${money('renta','Renta mensual',r?r.renta:'')}<div class="fld"><label for="r_d">Día de pago</label><input id="r_d" name="dia" type="number" min="1" max="28" required value="${r?r.dia||1:5}"></div></div>
    <div class="form-actions">${r?`<button type="button" class="btn btn-danger" data-act="del-room" data-id="${esc(r.id)}">Eliminar</button>`:''}<button class="btn btn-pri">Guardar</button></div>`,d=>{
-    const rec={nom:d.nom.trim()||'Cuarto',inq:(d.inq||'').trim(),tel:(d.tel||'').trim(),renta:num(d.renta),dia:Math.min(Math.max(parseInt(d.dia)||1,1),28)};
+    const rec={nom:d.nom.trim()||'Cuarto',inq:(d.inq||'').trim(),tel:(d.tel||'').trim(),ingreso:d.ingreso||'',renta:num(d.renta),dia:Math.min(Math.max(parseInt(d.dia)||1,1),28)};
+    if(rec.inq&&!rec.ingreso&&(!r||r.inq!==rec.inq))rec.ingreso=today();
+    if(r&&r.inq&&rec.inq!==r.inq){r.hist=r.hist||[];r.hist.push({inq:r.inq,tel:r.tel||'',ingreso:r.ingreso||'',salida:today(),deposito:depositoDe(r),liq:''})}
     if(r)Object.assign(r,rec);else db.rooms.push({id:uid(),...rec});commit(r?'Cuarto actualizado':'Cuarto agregado')});
 }
 function confirmSheet(title,text,label,act){sheet(title,`<p class="small muted" style="line-height:1.55;margin-bottom:18px">${text}</p><div class="form-actions"><button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn btn-danger" data-act="${act}">${label}</button></div>`,()=>{})}
@@ -927,6 +1054,10 @@ const A={
  'del-room-yes':()=>{const id=document.getElementById('sf').dataset.id;db.rooms=db.rooms.filter(x=>x.id!==id);commit('Cuarto eliminado')},
  'st-share':()=>stShare(),'st-png':()=>stPng(),'st-pdf':()=>stPdf(),
  recibo:d=>{close();receiptSheet(d.id)},
+ ficha:d=>fichaSheet(d.id),'liq-new':d=>liqForm(d.id),'liq-view':d=>liqSheet(d.id),
+ 'entrega-new':()=>entregaForm(),
+ 'entrega-del':d=>{const x=(db.entregas||[]).find(e=>e.id===d.id);if(!x)return;db.entregas=db.entregas.filter(e=>e.id!==d.id);save();render();
+   toast('Entrega eliminada',{label:'Deshacer',fn:()=>{db.entregas.push(x);save();render()}});if(x.comp)setTimeout(()=>{if(!db.entregas.some(e=>e.id===x.id))photos.del(x.id).catch(()=>{})},7000)},
  logout:()=>{try{firebase.auth().signOut()}catch(e){}},
  'edit-fix':d=>fixForm(d.id),'fix-reg':d=>fixReg(d.id),
  'toggle-fix':d=>{const f=db.fixed.find(x=>x.id===d.id);if(!f)return;f.active=!f.active;if(f.active)f.since=thisMonth();applyFixed();commit(f.active?'Reactivado':'Pausado')},
@@ -945,7 +1076,7 @@ const A={
  wipe:()=>confirmSheet('¿Borrar todos los datos?','Se eliminarán cuartos, movimientos y ajustes. Descarga un respaldo antes si quieres conservarlos. No se puede deshacer.','Sí, borrar','wipe-yes'),
  'wipe-yes':()=>{db=blank();loadSig();photos.clear().catch(()=>{});commit('Datos borrados')}
 };
-const WRITE_ACTS=['add-mov','cobrar','edit-room','del-room','del-room-yes','del-mov','edit-fix','fix-reg','toggle-fix','del-fix','sample','sample-yes','wipe','wipe-yes','sig-save','sig-del','sig-redo','sig-draw','sig-clear','scan-save','comp-rm'];
+const WRITE_ACTS=['entrega-new','entrega-del','liq-new','add-mov','cobrar','edit-room','del-room','del-room-yes','del-mov','edit-fix','fix-reg','toggle-fix','del-fix','sample','sample-yes','wipe','wipe-yes','sig-save','sig-del','sig-redo','sig-draw','sig-clear','scan-save','comp-rm'];
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(!f)return;e.preventDefault();
   if(role==='owner'&&WRITE_ACTS.includes(t.dataset.act)){toast('Modo consulta: solo el administrador puede hacer cambios');return}f(t.dataset,t)});
 document.addEventListener('change',async e=>{if(e.target.id==='compin'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';try{comp.data=await compressImg(f);comp.removed=false;compShow(comp.data)}catch(x){toast('No se pudo abrir la imagen')}return}
@@ -1015,7 +1146,7 @@ Object.assign(A,{
 const cloudStore={kind:'cloud',
   async load(){return null},async old(){return{}},
   async save(v){if(role!=='admin'||!cloudRef)return;
-    const ops=[[cloudRef,{v:2,settings:v.settings,rooms:v.rooms,fixed:v.fixed||[]}]],ids=new Set();
+    const ops=[[cloudRef,{v:2,settings:v.settings,rooms:v.rooms,fixed:v.fixed||[],entregas:v.entregas||[],liqs:v.liqs||[]}]],ids=new Set();
     v.movs.forEach(m=>{ids.add(m.id);const j=JSON.stringify(m);if(synced.get(m.id)!==j){ops.push([cloudRef.collection('movs').doc(m.id),m]);synced.set(m.id,j)}});
     [...synced.keys()].forEach(id=>{if(!ids.has(id)){ops.push([cloudRef.collection('movs').doc(id),null]);synced.delete(id)}});
     for(let i=0;i<ops.length;i+=400){const b=firebase.firestore().batch();ops.slice(i,i+400).forEach(([r,d])=>d?b.set(r,d):b.delete(r));
@@ -1040,7 +1171,7 @@ async function onUser(u){
     try{const ph=await photosLocal.all();for(const[k,v]of Object.entries(ph))cloudRef.collection('fotos').doc(k).set({data:v}).catch(()=>{})}catch(e){}
     if(ld)setTimeout(()=>toast('Tus datos de este teléfono se subieron a la nube'),900);
   }
-  unsub.push(cloudRef.onSnapshot(doc=>{const d=doc.data();if(d){db.settings={...blank().settings,...(d.settings||{})};db.rooms=d.rooms||[];db.fixed=d.fixed||[];loadSig()}if(booted)liveRender()},e=>{}));
+  unsub.push(cloudRef.onSnapshot(doc=>{const d=doc.data();if(d){db.settings={...blank().settings,...(d.settings||{})};db.rooms=d.rooms||[];db.fixed=d.fixed||[];db.entregas=d.entregas||[];db.liqs=d.liqs||[];loadSig()}if(booted)liveRender()},e=>{}));
   unsub.push(cloudRef.collection('movs').onSnapshot(qs=>{db.movs=qs.docs.map(x=>x.data());synced=new Map(db.movs.map(m=>[m.id,JSON.stringify(m)]));
     if(!booted){booted=true;const nf=applyFixed();render();hideSplash();if(nf)setTimeout(()=>toast(`Se registraron ${nf} gasto(s) fijo(s)`),800);if(role==='owner'&&!db.rooms.length&&!db.movs.length)toast('Aún no hay datos: el administrador debe iniciar sesión primero')}else liveRender()},
     e=>{if(e&&e.code==='permission-denied')infoScreen('Sin permiso','Firebase rechazó el acceso. Revisa las reglas de seguridad.','<button class="btn" data-act="logout">Cerrar sesión</button>')}));
